@@ -1,8 +1,13 @@
 function renderHolidayLists(){
-  const groups=[["school","schoolHolidayList"],["tuition","tuitionHolidayList"],["club","extraHolidayList"],["sport","extraHolidayList"],["robotics","extraHolidayList"],["competition","extraHolidayList"],["other","extraHolidayList"],["personal","personalHolidayList"]];
-  groups.forEach(([scope,id])=>{
-    const element=$(id);if(!element)return;
-    const rows=(state.vacations||[]).filter(item=>item.scope===scope);
+  const groups=[
+    {id:"schoolHolidayList",scopes:["school"]},
+    {id:"tuitionHolidayList",scopes:["tuition"]},
+    {id:"extraHolidayList",scopes:["club","sport","robotics","competition","music","other"]},
+    {id:"personalHolidayList",scopes:["personal"]}
+  ];
+  groups.forEach(group=>{
+    const element=$(group.id);if(!element)return;
+    const rows=(state.vacations||[]).filter(item=>group.scopes.includes(item.scope));
     element.innerHTML=rows.map(item=>'<div class="data-row"><div><b>'+esc(item.start)+' → '+esc(item.end)+'</b><small>'+esc(item.scope)+'</small></div></div>').join("")||'<div class="insight">Nothing marked yet.</div>';
   });
 }
