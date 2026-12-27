@@ -50,6 +50,7 @@
     const day=new Date(date+"T12:00:00Z").getUTCDay();
     if(isVacation(date)){alert("That date is marked as unavailable. Choose another date.");return}
     const start=mins(item.start),end=start+Number(item.duration||0);
+    if(date===todayKey()){const now=zonedParts(),currentMinutes=Number(now.hour)*60+Number(now.minute)+1;if(start<currentMinutes){alert("That study time has already passed today. Choose a future date.");return}}
     const windows=studyWindowsForDay(day),insideWindow=windows.some(window=>start>=mins(window.start)&&end<=mins(window.end));
     if(!insideWindow){alert("That time is outside your saved study windows. Choose another date with an available window.");return}
     const blocked=protectedIntervals(date,day);
