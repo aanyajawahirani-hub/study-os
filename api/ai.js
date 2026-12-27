@@ -32,10 +32,15 @@ export default async function handler(req,res){
 
   const body=req.body||{};
   const message=typeof body.message==="string"?body.message.slice(0,4000):"";
-  const context=body.context||{};
-  const attachment=body.attachment||null;
+  const context=body.context&&typeof body.context==="object"&&!Array.isArray(body.context)?body.context:{};
+  const attachment=body.attachment&&typeof body.attachment==="object"?body.attachment:null;
   if(body.mode!==undefined&&!["planner","estimate_deadline"].includes(body.mode))return res.status(400).json({error:"Unsupported AI request mode"});
   const mode=body.mode==="estimate_deadline"?"estimate_deadline":"planner";
+  let timezone="Asia/Kolkata";
+  if(typeof context.timezone==="string"){
+    try{new Intl.DateTimeFormat("en",{timeZone:context.timezone});timezone=context.timezone;}catch(_){}
+  }
+  const today=new Intl.DateTimeFormat("en-CA",{timeZone:timezone,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 
   const baseURL="https://api.groq.com/openai/v1";
   const model=process.env.GROQ_MODEL||"openai/gpt-oss-20b";
@@ -61,7 +66,7 @@ Rules:
 - If the user asks to remove or cancel an activity or recurring commitment, use remove_activity or remove_extra with a distinctive match.
 - If the user asks to "plan", "replan", "move", "change", "remove", or "cancel", make the state-changing actions needed. The client will regenerate the plan after applying them.
 - For a vacation, do not add individual fake study blocks. Use a protected date range.
-- Use ISO dates YYYY-MM-DD. Today is ${new Date().toISOString().slice(0,10)}.
+- Use ISO dates YYYY-MM-DD. Today is ${today} in ${timezone}.
 - Actions allowed: add_deadline {subject,title,due,minutes,priority}, update_deadline {match,subject,title,due,minutes,priority}, remove_deadline {match}, set_availability {day,start,end}, remove_availability {day}, add_activity {title,scope,date,start,end,location}, remove_activity {match}, add_extra {title,scope,day,start,end,note}, remove_extra {match}, set_vacation {start,end,scope}, remove_vacation {match}, clear_vacations {}, clear_plan {}, set_calendar_rule {sundayBlocked}, add_exam {subject,date,syllabusHours,pyqCount,pyqMinutes,sampleCount,sampleMinutes,errorMinutes,finalDays,finalMinutes}, update_exam {match,subject,date,pyqCount,sampleCount,finalDays}, remove_exam {match}.
 - For an exam, understand the user's requested PYQ count, sample-paper count, and final-revision time. Do not invent those quantities when the user has explicitly specified them.
 JSON shape:
