@@ -80,18 +80,18 @@
       "Turn on notifications."
     ];
     const copies=[
-      "Before you start planning, tell StudyOS how your clock works. Follow the arrow and click the clock settings button.",
-      "Type your country, then choose the matching option from the list. This sets the right defaults for your planner.",
-      "Now choose the timezone you actually use. Pick one of the suggested results so StudyOS can keep your schedule accurate.",
-      "Everything look right? Click SAVE SETTINGS. Your setup is almost done.",
-      "Last step. Click the notification button, then choose Allow in your browser if you want StudyOS reminders."
+      "Open Clock Settings.",
+      "Choose your country.",
+      "Select your timezone.",
+      "Save your settings.",
+      "Allow notifications if you want reminders."
     ];
     const steps=[
-      "CLICK THE HIGHLIGHTED CLOCK SETTINGS BUTTON",
-      "CHOOSE A COUNTRY FROM THE LIST",
-      "CHOOSE A TIMEZONE FROM THE LIST",
-      "CLICK SAVE SETTINGS",
-      "CLICK NOTIFICATIONS ON"
+      "OPEN CLOCK SETTINGS",
+      "SELECT COUNTRY",
+      "SELECT TIMEZONE",
+      "SAVE SETTINGS",
+      "ENABLE NOTIFICATIONS"
     ];
     $("clockTutorialLayer").dataset.step=String(state.step); $("clockTutorialCard").dataset.step=String(state.step);
     $("clockTutorialTitle").textContent=titles[state.step];
