@@ -52,16 +52,22 @@ $("scheduleFile")?.addEventListener("change",async e=>{
 $("sendChat").onclick=()=>sendChat();
 $("chatInput")?.addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();sendChat()}});
 $("addAvailability2").onclick=()=>{const day=Number($("availDay2").value),start=$("availStart2").value,end=$("availEnd2").value;if(!start||!end||mins(end)<=mins(start))return alert("Choose a valid study window.");state.availability.push({day,start,end});saveState();generatePlan();renderPlanner()};
-$("addExtra").onclick=()=>{const title=$("extraTitle").value.trim(),scope=$("extraScope").value,from=$("extraFrom").value,to=$("extraTo").value,day=Number($("extraDay").value),start=$("extraStart").value,end=$("extraEnd").value,hours=Number($("extraHours").value),note=$("extraNote").value.trim(),mode=document.querySelector("[data-extra-time].active")?.dataset.extraTime||"exact";if(!title||!from||!to||to<from)return alert("Add the commitment and a valid FROM / TO date.");if(mode==="exact"&&(!start||!end||mins(end)<=mins(start)))return alert("Choose a valid exact start and end time.");if(mode==="hours"&&(!Number.isFinite(hours)||hours<=0))return alert("Add the hours you need to dedicate per active day.");state.extras.push({title,scope,from,to,day,start:mode==="exact"?start:"",end:mode==="exact"?end:"",hours:mode==="hours"?hours:0,mode,note});saveState();generatePlan();renderPlanner();["extraTitle","extraFrom","extraTo","extraStart","extraEnd","extraHours","extraNote"].forEach(id=>{const el=$(id);if(el)el.value=""})};
 $("prepareExamSubjects").onclick=prepareExamSubjects;
 $("applyBulkExamPractice").onclick=()=>{document.querySelectorAll(".exam-subject-row").forEach(row=>{const p=row.querySelector(".exam-pyq"),s=row.querySelector(".exam-sample");if($("bulkPyqCount").value!=="")p.value=$("bulkPyqCount").value;if($("bulkSampleCount").value!=="")s.value=$("bulkSampleCount").value})};
 $("buildExamSeason").onclick=buildExamSeason;
 $("examTimetableFile").onchange=e=>{$("examTimetableName").textContent=e.target.files[0]?.name||"Not uploaded";$("examFileStatus").textContent=(e.target.files[0]?.name||"Timetable not uploaded")+" · add/adjust subjects manually below."};
 $("examSyllabusFile").onchange=e=>{$("examSyllabusName").textContent=e.target.files[0]?.name||"Not uploaded";$("examFileStatus").textContent=(e.target.files[0]?.name||"Syllabus not uploaded")+" · add/adjust subjects manually below."};
 function prepareExamSubjects(){
-  const n=Math.max(1,Math.min(30,Number($("examSubjectCount").value)||0));if(!n)return alert("Add the number of subjects first.");
-  const box=$("examSubjectRows");box.innerHTML="";
-  for(let i=0;i<n;i++){const row=document.createElement("div");row.className="exam-subject-row";row.innerHTML='<input class="subject-name" placeholder="Subject '+(i+1)+'"><label class="field-stack"><span>EXAM DATE</span><input class="exam-date" type="date"></label><label class="field-stack"><span>SYLLABUS HOURS</span><input class="exam-syllabus-hours" type="number" min="0" step="0.25" placeholder="e.g. 8"></label><label class="field-stack"><span>PYQs</span><input class="exam-pyq" type="number" min="0" placeholder="Count"></label><label class="field-stack"><span>SAMPLE PAPERS</span><input class="exam-sample" type="number" min="0" placeholder="Count"></label><label class="field-stack"><span>FINAL REVISION DAYS</span><input class="exam-final-days" type="number" min="0" max="7" value="2"></label>';box.appendChild(row)}
+  const standard=$("examStandard")?.value||"",board=$("examBoard")?.value||"",count=Number($("examSubjectCount")?.value);
+  if(!standard)return alert("Choose your standard / class first.");
+  if(!board)return alert("Choose your board of education first.");
+  if(!Number.isInteger(count)||count<1)return alert("Add the number of subjects first.");
+  const n=Math.min(30,count),box=$("examSubjectRows");box.innerHTML="";
+  for(let i=0;i<n;i++){
+    const row=document.createElement("div");row.className="exam-subject-row";
+    row.innerHTML='<input class="subject-name" placeholder="Subject '+(i+1)+'"><label class="field-stack"><span>EXAM DATE</span><input class="exam-date" type="date"></label><label class="field-stack"><span>SYLLABUS HOURS</span><input class="exam-syllabus-hours" type="number" min="0" step="0.25" placeholder="e.g. 8"></label><label class="field-stack"><span>PYQs</span><input class="exam-pyq" type="number" min="0" placeholder="Count"></label><label class="field-stack"><span>SAMPLE PAPERS</span><input class="exam-sample" type="number" min="0" placeholder="Count"></label><label class="field-stack"><span>FINAL REVISION DAYS</span><input class="exam-final-days" type="number" min="0" max="7" value="2"></label>';
+    box.appendChild(row);
+  }
   $("examBulkPractice").hidden=false;
 }
 function buildExamSeason(){
