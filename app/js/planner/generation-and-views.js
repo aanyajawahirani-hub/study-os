@@ -26,11 +26,42 @@ function buildExamTasks(){
     if(syllabusMinutes>0){const d=new Date(exam);d.setDate(d.getDate()-(finalDays+samples*2+pyqs+4));tasks.push({subject:ex.subject,title:"Syllabus coverage · "+ex.subject,due:iso(d),minutes:syllabusMinutes,priority:"high",kind:"syllabus"});}
   });return tasks;
 }
+function commitmentActiveOnDay(item,key,dow){
+  const from=item.from||item.date||"9999-12-31";
+  const to=item.to||item.date||from;
+  if(key<from||key>to)return false;
+  if(item.repeat&&Array.isArray(item.slots)&&item.slots.length)return item.slots.some(slot=>Array.isArray(slot.days)&&slot.days.includes(Number(dow)));
+  if(item.day!==undefined&&item.day!==null)return Number(item.day)===Number(dow);
+  return true;
+}
 function protectedIntervals(key,dow){
-  const out=[];
-  state.activities.filter(x=>x.date===key&&!commitmentCancelled(commitmentScope(x),key)).forEach(x=>out.push({start:mins(x.start),end:mins(x.end)}));
-  state.extras.filter(x=>Number(x.day)===dow&&!commitmentCancelled(commitmentScope(x),key)).forEach(x=>out.push({start:mins(x.start),end:mins(x.end)}));
-  return out.filter(x=>x.end>x.start).sort((a,b)=>a.start-b.start);
+  const intervals=[];
+  (state.activities||[]).forEach(item=>{
+    if(item.mode==="hours"||!commitmentActiveOnDay(item,key,dow)||commitmentCancelled(commitmentScope(item),key))return;
+    if(item.repeat&&Array.isArray(item.slots)&&item.slots.length){
+      item.slots.filter(slot=>Array.isArray(slot.days)&&slot.days.includes(Number(dow))&&slot.start&&slot.end)
+        .forEach(slot=>intervals.push({start:mins(slot.start),end:mins(slot.end)}));
+    }else if(item.start&&item.end)intervals.push({start:mins(item.start),end:mins(item.end)});
+  });
+  (state.extras||[]).forEach(item=>{
+    if(item.mode==="hours"||!item.start||!item.end||!commitmentActiveOnDay(item,key,dow)||commitmentCancelled(commitmentScope(item),key))return;
+    intervals.push({start:mins(item.start),end:mins(item.end)});
+  });
+  return intervals.filter(x=>Number.isFinite(x.start)&&Number.isFinite(x.end)&&x.end>x.start)
+    .sort((a,b)=>a.start-b.start)
+    .reduce((merged,item)=>{
+      const last=merged[merged.length-1];
+      if(last&&item.start<=last.end)last.end=Math.max(last.end,item.end);
+      else merged.push({...item});
+      return merged;
+    },[]);
+}
+function reservedMinutesForDay(key,dow){
+  const academic=(state.activities||[]).filter(item=>item.mode==="hours"&&commitmentActiveOnDay(item,key,dow)&&!commitmentCancelled(commitmentScope(item),key))
+    .reduce((sum,item)=>sum+Math.max(0,Number(item.hours)||0)*60,0);
+  const other=(state.extras||[]).filter(item=>item.mode==="hours"&&commitmentActiveOnDay(item,key,dow)&&!commitmentCancelled(commitmentScope(item),key))
+    .reduce((sum,item)=>sum+Math.max(0,Number(item.hours)||0)*60,0);
+  return Math.max(0,Math.round(academic+other));
 }
 function freeSlices(start,end,blocked){
   const slices=[];let cursor=start;
@@ -43,39 +74,78 @@ function estimateDeadlineMinutes(x){
   return Number.isFinite(n)&&n>0?n:null;
 }
 function studyWindowsForDay(dow){
-  const preferred=state.availability.filter(x=>Number(x.day)===dow);
-  if(preferred.length)return preferred;
-  return [{start:"06:00",end:"23:00",derived:true}];
+  const preferred=(state.availability||[]).filter(x=>Number(x.day)===dow&&x.start&&x.end&&mins(x.end)>mins(x.start));
+  const windows=preferred.length?preferred:[{start:"06:00",end:"23:00",derived:true}];
+  return windows.map(x=>({start:x.start,end:x.end,derived:!!x.derived})).sort((a,b)=>mins(a.start)-mins(b.start));
 }
+const MAX_STUDY_BLOCK_MINUTES=90;
+const MIN_STUDY_BLOCK_MINUTES=15;
+const BETWEEN_BLOCKS_BUFFER_MINUTES=5;
 function generatePlan(){
-  const missingTime=state.deadlines.filter(x=>x.due&&!estimateDeadlineMinutes(x));
+  const missingTime=(state.deadlines||[]).filter(item=>item.due&&!estimateDeadlineMinutes(item));
   if(missingTime.length){
-    alert("Add an approximate time required for each deadline before rebuilding your plan. StudyOS will not guess the workload.");
+    alert("Add an approximate total workload for each deadline before rebuilding. StudyOS will not turn that workload into daily availability.");
     showSection("deadlines");
-    return;
+    return {ok:false,reason:"missing-workload"};
   }
-  const deadlines=[...state.deadlines.filter(x=>x.due),...buildExamTasks()].map(x=>({...x,minutes:estimateDeadlineMinutes(x)})).filter(x=>Number(x.minutes)>0).sort((a,b)=>a.due.localeCompare(b.due)||(a.priority==="high"?-1:1));
-  let newPlan=[],remaining=deadlines.map(x=>({...x,remaining:x.minutes}));
-  const start=todayKey(),end=deadlines.length?deadlines.reduce((m,x)=>x.due>m?x.due:m,start):start;
-  for(let day=0;day<=180&&addDays(start,day)<=end;day++){
-    const key=addDays(start,day),dow=new Date(key+"T12:00:00").getDay();if(isVacation(key))continue;
-    for(const w of studyWindowsForDay(dow)){
-      const slices=freeSlices(mins(w.start),mins(w.end),protectedIntervals(key,dow));
+  const today=todayKey();
+  const previous=Array.isArray(state.plan)?state.plan:[];
+  const completed=previous.filter(item=>state.done.includes(item.id));
+  const preserved=previous.filter(item=>item.date<today||state.done.includes(item.id));
+  const preservedIds=new Set(preserved.map(item=>item.id));
+  const completedMinutes=new Map();
+  completed.forEach(item=>{
+    const key=(item.subject||"")+"\u0000"+(item.task||"");
+    completedMinutes.set(key,(completedMinutes.get(key)||0)+Math.max(0,Number(item.duration)||0));
+  });
+  const tasks=[...(state.deadlines||[]).filter(item=>item.due),...buildExamTasks()]
+    .map(item=>({...item,minutes:estimateDeadlineMinutes(item)}))
+    .filter(item=>Number(item.minutes)>0)
+    .sort((a,b)=>{
+      const dateOrder=String(a.due).localeCompare(String(b.due));if(dateOrder)return dateOrder;
+      const timeOrder=String(a.dueTime||"99:99").localeCompare(String(b.dueTime||"99:99"));if(timeOrder)return timeOrder;
+      const priority={high:0,medium:1,low:2};return (priority[a.priority]??1)-(priority[b.priority]??1);
+    });
+  const remaining=tasks.map(item=>{
+    const key=(item.subject||"")+"\u0000"+(item.title||"");
+    const done=Math.min(Number(item.minutes)||0,completedMinutes.get(key)||0);
+    if(done)completedMinutes.set(key,Math.max(0,(completedMinutes.get(key)||0)-done));
+    return {...item,remaining:Math.max(0,(Number(item.minutes)||0)-done)};
+  });
+  const end=tasks.length?tasks.reduce((latest,item)=>item.due>latest?item.due:latest,today):today;
+  const generated=[];
+  const taskToken=item=>(String(item.subject||"")+"-"+String(item.title||"")).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,32)||"study";
+  for(let offset=0;offset<=180;offset++){
+    const key=addDays(today,offset);if(key>end)break;
+    const dow=new Date(key+"T12:00:00Z").getUTCDay();if(isVacation(key))continue;
+    const windows=studyWindowsForDay(dow),blocked=protectedIntervals(key,dow);
+    const totalWindowMinutes=windows.reduce((sum,window)=>sum+Math.max(0,mins(window.end)-mins(window.start)),0);
+    let dailyBudget=Math.max(0,totalWindowMinutes-reservedMinutesForDay(key,dow));
+    for(const window of windows){
+      if(dailyBudget<MIN_STUDY_BLOCK_MINUTES)break;
+      const slices=freeSlices(mins(window.start),mins(window.end),blocked);
       for(const slice of slices){
-        let cursor=slice[0],limit=slice[1];
-        while(cursor+15<=limit){
-          const target=remaining.find(x=>x.remaining>0&&x.due>=key);if(!target)break;
-          const block=Math.min(target.remaining,Math.min(90,limit-cursor));if(block<15)break;
-          const id=key+"-"+cursor+"-"+Math.random().toString(36).slice(2,7);
-          newPlan.push({id,date:key,start:timeStr(cursor),duration:block,subject:target.subject,task:target.title,kind:target.kind||"deadline"});
-          target.remaining-=block;cursor+=block+5;
+        let cursor=slice[0],limit=Math.min(slice[1],cursor+dailyBudget);
+        while(cursor+MIN_STUDY_BLOCK_MINUTES<=limit&&dailyBudget>=MIN_STUDY_BLOCK_MINUTES){
+          const target=remaining.find(item=>item.remaining>0&&item.due>=key);if(!target)break;
+          const duration=Math.min(target.remaining,MAX_STUDY_BLOCK_MINUTES,limit-cursor,dailyBudget);
+          if(duration<MIN_STUDY_BLOCK_MINUTES)break;
+          const id=key+"-"+timeStr(cursor)+"-"+taskToken(target);
+          const block={id,date:key,start:timeStr(cursor),duration,subject:target.subject,task:target.title,kind:target.kind||"deadline"};
+          if(!preservedIds.has(id))generated.push(block);
+          target.remaining-=duration;cursor+=duration+BETWEEN_BLOCKS_BUFFER_MINUTES;
+          dailyBudget=Math.max(0,dailyBudget-duration-BETWEEN_BLOCKS_BUFFER_MINUTES);
         }
       }
     }
   }
-  state.plan=newPlan;state.done=state.done.filter(id=>newPlan.some(x=>x.id===id));saveState();renderToday();renderGeneratedPlan();renderPlanner();renderFocusTasks();updateCookingExperience();
-  const unresolved=remaining.filter(x=>x.remaining>0);$("planSummary").textContent=newPlan.length?newPlan.length+" blocks generated"+(unresolved.length?" · "+unresolved.length+" task(s) still need more hours":""):"Add a deadline to generate";
-  if(unresolved.length)addMessage("assistant","Some work could not fit before the deadline. I kept the plan honest. Add more booked-free time, reduce the workload, or tell me what should move.");
+  state.plan=[...preserved,...generated.filter(item=>!preservedIds.has(item.id))];
+  state.done=[...new Set([...state.done.filter(id=>preservedIds.has(id)),...completed.map(item=>item.id)])].filter(id=>state.plan.some(item=>item.id===id));
+  saveState();renderToday();renderGeneratedPlan();renderPlanner();renderFocusTasks();updateCookingExperience();
+  const unresolved=remaining.filter(item=>item.remaining>0),activeCount=generated.length,summary=$("planSummary");
+  if(summary)summary.textContent=activeCount?activeCount+" new blocks generated"+(unresolved.length?" · "+unresolved.length+" task(s) still need more time":""):"No new study blocks could be placed";
+  if(unresolved.length)addMessage("assistant","Some work could not fit before the deadline. StudyOS kept the remaining workload visible instead of inventing available time.");
+  return {ok:true,generated:activeCount,unresolved:unresolved.map(item=>({subject:item.subject,title:item.title,minutes:item.remaining}))};
 }
 function inRange(key,v){return key>=v.start&&key<=v.end}
 function closureApplies(scope,key){return state.vacations.some(v=>inRange(key,v)&&(v.scope==="all"||v.scope===scope))}
@@ -83,8 +153,9 @@ function isVacation(key){return closureApplies("personal",key)||closureApplies("
 function commitmentCancelled(scope,key){return state.vacations.some(v=>inRange(key,v)&&(v.scope===scope||v.scope==="all"))}
 function commitmentScope(x){return x.scope||"other"}
 function renderGeneratedPlan(){
-  const el=$("generatedPlan"),days={};
-  state.plan.forEach(x=>(days[x.date]??=[]).push(x));
+  const el=$("generatedPlan"),today=todayKey(),days={};
+  (state.plan||[]).filter(item=>item.date>=today).forEach(item=>(days[item.date]??=[]).push(item));
   const keys=Object.keys(days).sort();
-  el.innerHTML=keys.length?keys.map(k=>'<div class="day-label">'+new Date(k+"T12:00:00").toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"short"}).toUpperCase()+'</div>'+days[k].sort((a,b)=>a.start.localeCompare(b.start)).map(x=>'<div class="timeline-block"><time>'+x.start+'</time><div><b>'+esc(x.subject)+'</b><p>'+esc(x.task)+'</p></div><span>'+x.duration+' min</span></div>').join("")).join(""):'<div class="insight"><b>The run is waiting.</b><br>Give StudyOS your deadlines and real study windows, then build it. No invented hours.</div>';
+  if(el)el.innerHTML=keys.length?keys.map(key=>'<div class="day-label">'+new Date(key+"T12:00:00Z").toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"short",timeZone:"UTC"}).toUpperCase()+'</div>'+days[key].sort((a,b)=>a.start.localeCompare(b.start)).map(item=>'<div class="timeline-block"><time>'+esc(item.start)+'</time><div><b>'+esc(item.subject)+'</b><p>'+esc(item.task)+'</p></div><span>'+item.duration+' min</span></div>').join("")).join(""):'<div class="insight"><b>No upcoming study sessions are scheduled.</b><br>There are no blocks dated today or later in the generated plan. Your unfinished work is listed below.</div>';
+  if(typeof window.renderPlannerHistory==="function")window.renderPlannerHistory();
 }
