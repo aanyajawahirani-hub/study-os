@@ -71,14 +71,6 @@ function buildExamSeason(){
   state.exams=rows.map(x=>({subject:x.subject,date:x.date,syllabusHours:x.syllabusHours,pyqCount:x.pyqCount,pyqMinutes:60,sampleCount:x.sampleCount,sampleMinutes:120,errorMinutes:45,finalDays:x.finalDays,finalMinutes:60}));
   saveState();generatePlan();renderPlanner();
 }
-function addHoliday(startId,endId,scope,listId){const start=$(startId).value,end=$(endId).value;if(!start||!end||end<start)return alert("Choose valid dates.");state.vacations.push({start,end,scope});saveState();generatePlan();renderPlanner();renderHolidayLists()}
-$("addSchoolHoliday").onclick=()=>addHoliday("schoolHolidayStart","schoolHolidayEnd","school","schoolHolidayList");
-$("addTuitionHoliday").onclick=()=>addHoliday("tuitionHolidayStart","tuitionHolidayEnd","tuition","tuitionHolidayList");
-$("addExtraHoliday").onclick=()=>addHoliday("extraHolidayStart","extraHolidayEnd",$("extraHolidayScope").value,"extraHolidayList");
-$("addPersonalHoliday").onclick=()=>addHoliday("vacStart2","vacEnd2","personal","personalHolidayList");
-$("sundayBlocked").onchange=()=>{state.calendarRules.sundayBlocked=$("sundayBlocked").checked;saveState();generatePlan();renderPlanner()};
-function renderHolidayLists(){[["school","schoolHolidayList"],["tuition","tuitionHolidayList"],["club","extraHolidayList"],["sport","extraHolidayList"],["robotics","extraHolidayList"],["competition","extraHolidayList"],["other","extraHolidayList"],["personal","personalHolidayList"]].forEach(([scope,id])=>{const el=$(id);if(!el)return;const rows=state.vacations.filter(v=>v.scope===scope);el.innerHTML=rows.map(v=>'<div class="data-row"><div><b>'+esc(v.start)+' → '+esc(v.end)+'</b><small>'+esc(v.scope)+'</small></div></div>').join("")||'<div class="insight">Nothing marked yet.</div>'})}
-
 $("generatePlan").onclick=generatePlan;
 
 function renderReminderSection(){const target=$("reminderSectionSlots");target.innerHTML=times.length?times.map((t,i)=>'<label class="slot"><input type="time" value="'+t+'" onchange="saveTime('+i+',this.value)"><span>Reminder '+(i+1)+'</span></label>').join(""):'<div class="insight">No reminder slots yet.</div>'}
