@@ -64,9 +64,17 @@
     }
     return {blocks,remaining,dailyBudget:budget};
   }
+  function commitmentActiveOnDay(item,key,dow){
+    const from=item.from||item.date||"9999-12-31";
+    const to=item.to||item.date||from;
+    if(key<from||key>to)return false;
+    if(item.repeat&&Array.isArray(item.slots)&&item.slots.length)return item.slots.some(slot=>Array.isArray(slot.days)&&slot.days.includes(Number(dow)));
+    if(item.day!==undefined&&item.day!==null)return Number(item.day)===Number(dow);
+    return true;
+  }
   function isDateUnavailable(date,vacations,sundayBlocked){
     const closed=(vacations||[]).some(item=>date>=item.start&&date<=item.end&&(item.scope==="all"||item.scope==="personal"||item.scope==="study"));
     return closed||(!!sundayBlocked&&dayOfWeek(date)===0);
   }
-  return {addDays,dayOfWeek,mergeWindows,freeSlices,allocateStudySessionsForDay,isDateUnavailable};
+  return {addDays,dayOfWeek,mergeWindows,freeSlices,allocateStudySessionsForDay,commitmentActiveOnDay,isDateUnavailable};
 });
