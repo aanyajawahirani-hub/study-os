@@ -90,12 +90,12 @@ function renderFocusTasks(){
 function renderPlanner(){
   const dc=$("deadlineCount"),dl=$("deadlineList"),al=$("availabilityList2"),vl=$("vacationList2"),el=$("examList2"),act=$("activityList"),ext=$("extraList");
   if(dc)dc.textContent=state.deadlines.length+" saved";
-  if(dl)dl.innerHTML=state.deadlines.length?state.deadlines.map((x,i)=>'<div class="data-row"><div><b>'+esc(x.subject)+' · '+esc(x.title)+'</b><small>'+esc(x.due)+(x.dueTime?' · due '+esc(x.dueTime):'')+' · '+x.minutes+' min required · '+esc(x.priority)+'</small></div><div class="row-actions"><button class="edit-btn" type="button" onclick="editDeadline('+i+')">EDIT</button><button class="remove-btn" type="button" onclick="removeDeadline('+i+')">×</button></div></div>').join(""):'<div class="insight">No deadlines yet.</div>';
-  if(al)al.innerHTML=state.availability.length?state.availability.map((x,i)=>'<div class="data-row"><div><b>'+DAYS[Number(x.day)]+'</b><small>'+esc(x.start)+' → '+esc(x.end)+'</small></div><button class="remove-btn" onclick="removeAvailability('+i+')">×</button></div>').join(""):'<div class="insight">No study windows yet.</div>';
-  if(vl)vl.innerHTML=state.vacations.length?state.vacations.map((x,i)=>'<div class="data-row"><div><b>Protected day</b><small>'+esc(x.start)+' → '+esc(x.end)+'</small></div><button class="remove-btn" onclick="removeVacation('+i+')">×</button></div>').join(""):'<div class="insight">No exceptions yet.</div>';
-  if(el)el.innerHTML=state.exams.length?state.exams.map((x,i)=>'<div class="data-row"><div><b>'+esc(x.subject)+'</b><small>Exam '+esc(x.date)+' · '+x.pyqCount+' PYQs · '+x.sampleCount+' sample papers · '+x.finalDays+' final days</small></div><button class="remove-btn" onclick="removeExam('+i+')">×</button></div>').join(""):'<div class="insight">No exam plans yet.</div>';
-  if(act)act.innerHTML=state.activities.length?state.activities.map((x,i)=>'<div class="data-row"><div><b>'+esc(x.title)+'</b><small>'+esc(x.subject||"All subjects")+(x.teacher?' · '+esc(x.teacher):'')+' · '+esc(x.from||x.date)+' → '+esc(x.to||x.date)+' · '+(x.repeat&&Array.isArray(x.slots)?esc(x.slots.map(s=>(s.days||[]).map(d=>DAYS[d]).join("/")).join(" + "))+" · "+esc(x.start)+" → "+esc(x.end):esc(x.start)+" → "+esc(x.end))+(x.location?' · '+esc(x.location):'')+(x.meetingLink?' · online':'')+'</small></div><button class="remove-btn" onclick="removeActivity('+i+')">×</button></div>').join(""):'<div class="insight">No academic commitments yet.</div>';
-  if(ext)ext.innerHTML=state.extras.length?state.extras.map((x,i)=>'<div class="data-row"><div><b>'+esc(x.title)+'</b><small>'+esc(x.from)+' → '+esc(x.to)+' · '+DAYS[Number(x.day)]+' · '+(x.mode==="hours"?esc(x.hours)+" h/day · no fixed time":esc(x.start)+" → "+esc(x.end))+(x.note?' · '+esc(x.note):'')+'</small></div><button class="remove-btn" onclick="removeExtra('+i+')">×</button></div>').join(""):'<div class="insight">No other commitments yet.</div>';
+  if(dl)dl.innerHTML=state.deadlines.length?state.deadlines.map((x,i)=>'<div class="data-row"><div><b>'+esc(x.subject)+' · '+esc(x.title)+'</b><small>'+esc(x.due)+(x.dueTime?' · due '+esc(x.dueTime):'')+' · '+x.minutes+' min required · '+esc(x.priority)+'</small></div><div class="row-actions"><button class="edit-btn" type="button" data-planner-action="edit-deadline" data-index="'+i+'">EDIT</button><button class="remove-btn" type="button" data-planner-action="remove-deadline" data-index="'+i+'">×</button></div></div>').join(""):'<div class="insight">No deadlines yet.</div>';
+  if(al)al.innerHTML=state.availability.length?state.availability.map((x,i)=>'<div class="data-row"><div><b>'+DAYS[Number(x.day)]+'</b><small>'+esc(x.start)+' → '+esc(x.end)+'</small></div><button class="remove-btn" data-planner-action="remove-availability" data-index="'+i+'">×</button></div>').join(""):'<div class="insight">No study windows yet.</div>';
+  if(vl)vl.innerHTML=state.vacations.length?state.vacations.map((x,i)=>'<div class="data-row"><div><b>Protected day</b><small>'+esc(x.start)+' → '+esc(x.end)+'</small></div><button class="remove-btn" data-planner-action="remove-vacation" data-index="'+i+'">×</button></div>').join(""):'<div class="insight">No exceptions yet.</div>';
+  if(el)el.innerHTML=state.exams.length?state.exams.map((x,i)=>'<div class="data-row"><div><b>'+esc(x.subject)+'</b><small>Exam '+esc(x.date)+' · '+x.pyqCount+' PYQs · '+x.sampleCount+' sample papers · '+x.finalDays+' final days</small></div><button class="remove-btn" data-planner-action="remove-exam" data-index="'+i+'">×</button></div>').join(""):'<div class="insight">No exam plans yet.</div>';
+  if(act)act.innerHTML=state.activities.length?state.activities.map((x,i)=>'<div class="data-row"><div><b>'+esc(x.title)+'</b><small>'+esc(x.subject||"All subjects")+(x.teacher?' · '+esc(x.teacher):'')+' · '+esc(x.from||x.date)+' → '+esc(x.to||x.date)+' · '+(x.repeat&&Array.isArray(x.slots)?esc(x.slots.map(s=>(s.days||[]).map(d=>DAYS[d]).join("/")).join(" + "))+" · "+esc(x.start)+" → "+esc(x.end):esc(x.start)+" → "+esc(x.end))+(x.location?' · '+esc(x.location):'')+(x.meetingLink?' · online':'')+'</small></div><button class="remove-btn" data-planner-action="remove-activity" data-index="'+i+'">×</button></div>').join(""):'<div class="insight">No academic commitments yet.</div>';
+  if(ext)ext.innerHTML=state.extras.length?state.extras.map((x,i)=>'<div class="data-row"><div><b>'+esc(x.title)+'</b><small>'+esc(x.from)+' → '+esc(x.to)+' · '+DAYS[Number(x.day)]+' · '+(x.mode==="hours"?esc(x.hours)+" h/day · no fixed time":esc(x.start)+" → "+esc(x.end))+(x.note?' · '+esc(x.note):'')+'</small></div><button class="remove-btn" data-planner-action="remove-extra" data-index="'+i+'">×</button></div>').join(""):'<div class="insight">No other commitments yet.</div>';
   const a2=$("availabilityList"); if(a2)a2.innerHTML=al?al.innerHTML:""; updateCookingExperience();
 }
 function updateCookingExperience(){
@@ -124,17 +124,29 @@ function updateCookingExperience(){
   $("cookingCommitmentCount").textContent=String(commitmentCount).padStart(2,"0");
   $("cookingAvailabilityCount").textContent=state.availability.length?String(state.availability.length).padStart(2,"0"):"AUTO";
   const primary=$("cookingPrimaryAction");
-  if(primary)primary.onclick=()=>{
-    if(stage==="cooked"){showSection(complete?"plan":"deadlines");return}
-    if(stage==="locked"){
-      const result=generatePlan();
-      if(result?.ok)showSection("plan");
-      updateCookingExperience();
-      return;
-    }
-    showSection("plan");
-  };
+  if(primary){primary.dataset.stage=stage;primary.dataset.complete=String(complete);}
 }
+document.addEventListener("click",event=>{
+  const button=event.target.closest("[data-planner-action]");
+  if(!button)return;
+  const index=Number(button.dataset.index);
+  if(!Number.isInteger(index)||index<0)return;
+  switch(button.dataset.plannerAction){
+    case "edit-deadline":window.editDeadline?.(index);break;
+    case "remove-deadline":removeDeadline(index);break;
+    case "remove-availability":removeAvailability(index);break;
+    case "remove-vacation":removeVacation(index);break;
+    case "remove-exam":removeExam(index);break;
+    case "remove-activity":removeActivity(index);break;
+    case "remove-extra":removeExtra(index);break;
+  }
+});
+$("cookingPrimaryAction")?.addEventListener("click",()=>{
+  const button=$("cookingPrimaryAction"),stage=button?.dataset.stage,complete=button?.dataset.complete==="true";
+  if(stage==="cooked"){showSection(complete?"plan":"deadlines");return}
+  if(stage==="locked"){const result=generatePlan();if(result?.ok)showSection("plan");updateCookingExperience();return}
+  showSection("plan");
+});
 
 
 function removeDeadline(i){state.deadlines.splice(i,1);saveState();generatePlan();renderPlanner()}
