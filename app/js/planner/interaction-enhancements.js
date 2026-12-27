@@ -54,21 +54,6 @@
     if(!value||!/^https?:\/\/(open\.)?spotify\.com\//i.test(value))return alert("Paste a Spotify track, album, or playlist link.");
     window.open(value,"_blank","noopener,noreferrer");
   });
-  $f("focusAudioFile")?.addEventListener("change",e=>{
-    const f=e.target.files?.[0]; if(!f)return;
-    focusAudio=focusAudio||new Audio();
-    focusAudio.src=URL.createObjectURL(f);
-    $f("focusAudioName").textContent=f.name;
-    $f("focusSoundStatus").textContent="READY · START FOCUS TO PLAY";
-  });
-
-  /* Date/time whole-field interaction. */
-  document.addEventListener("click",e=>{
-    const input=e.target.closest('input[type="date"],input[type="time"],input[type="datetime-local"],input[type="month"]');
-    if(!input)return;
-    try{input.showPicker?.()}catch(_){}
-  },true);
-
   /* Clock and notification onboarding are handled once per authenticated account above. */
 
   /* Feature controls remain usable without an account. Auth is optional. */
