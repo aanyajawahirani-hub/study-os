@@ -28,7 +28,7 @@
   },true);
   $("focusSoundSetupFile")?.addEventListener("change",function(){
     const f=this.files?.[0];if(!f)return;
-    if(typeof focusAudio!=="undefined"){focusAudio=focusAudio||new Audio();focusAudio.src=URL.createObjectURL(f)}
+    if(typeof window.setStudyOSFocusAudioFile==="function"&&!window.setStudyOSFocusAudioFile(f))return;
     chosen="local";const n=$("focusSoundSetupFileName");if(n)n.textContent=f.name;sync();
   },true);
   $("focusSoundSetupSpotify")?.addEventListener("input",function(){spotify=this.value.trim()},true);
