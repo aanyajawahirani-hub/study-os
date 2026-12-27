@@ -53,6 +53,12 @@ test("static and generated app controls do not use inline event attributes",()=>
   }
 });
 
+test("every local script referenced by the app exists",()=>{
+  const scripts=[...html.matchAll(/<script[^>]+src=["'](\\.\\/[^"']+)["'][^>]*><\\/script>/gi)].map(match=>match[1]);
+  assert.ok(scripts.length>0);
+  for(const script of scripts)assert.equal(fs.existsSync(path.join(__dirname,"..","app",script.slice(2))),true,script);
+});
+
 test("CSS is externalized in the original cascade order",()=>{
   assert.doesNotMatch(html,/<\/?style\b/i);
   const links=[...html.matchAll(/<link[^>]*rel=["']stylesheet["'][^>]*href=["']([^"']+)["'][^>]*>/gi)].map(match=>match[1]);
