@@ -113,7 +113,7 @@ function addStudyAvailability(){
   const day=Number($("availDay2")?.value);
   const start=$("availStart2")?.value||"";
   const end=$("availEnd2")?.value||"";
-  if(!Number.isInteger(day)||day<0||day>6||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(start)||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(end)||mins(end)<=mins(start)){
+  if(!Number.isInteger(day)||day<0||day>6||!/^([01]\d|2[0-3]):[0-5]\d$/.test(start)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(end)||mins(end)<=mins(start)){
     alert("Choose a valid day and a study window with an end time after its start time.");
     return;
   }
