@@ -1046,7 +1046,8 @@ aside#appSidebar .streak b{font-size:27px!important;line-height:1.05!important;m
 @media(prefers-reduced-motion:reduce){
   aside#appSidebar,.shell,aside#appSidebar .navlink,.sidebar-toggle{transition:none!important}
 }
-</style></head><body>
+</style><link rel="stylesheet" href="./css/refinements.css">
+</head><body>
 <div id="authTransition" role="status" aria-live="polite">
   <div class="auth-transition-inner">
     <div class="auth-transition-mark" aria-hidden="true"><span>S</span></div>
@@ -1430,7 +1431,7 @@ aside#appSidebar .streak b{font-size:27px!important;line-height:1.05!important;m
     <div class="class-schedule-head"><h2 id="classScheduleTitle">Add Classes</h2><button class="class-schedule-close" id="closeClassSchedule" type="button" aria-label="Close">×</button></div>
     <div class="scout-row">
       <div class="scout-plus">+</div>
-      <div><span class="scout-label">Add with Your Academic Weapon</span><input class="scout-input" id="scheduleScoutInput" placeholder=" — type it like you'd say it: history every tuesday 2pm with Ms. Rao"></div>
+      <div><span class="scout-label">Add with Your Academic Weapon</span><input class="scout-input" id="scheduleScoutInput" placeholder="Tell Your Academic Weapon: history every Tuesday at 2pm with Ms. Rao"></div>
       <button class="scout-send" id="scheduleScoutSend" type="button" aria-label="Parse schedule">→</button>
     </div>
     <div class="schedule-divider">OR FILL IT IN MANUALLY</div>
@@ -1566,7 +1567,7 @@ aside#appSidebar .streak b{font-size:27px!important;line-height:1.05!important;m
 </style>
 <script id="clock-tutorial" src="./js/onboarding/clock-tutorial.js"></script>
 <script id="class-schedule-engine" src="./js/planner/class-schedule.js"></script><script id="studyos-reliability-patch" src="./js/planner/reliability-enhancements.js"></script>
-<script id="studyos-final-reliability" src="./js/focus/pomodoro-and-focus.js"></script><style id="focus-sound-setup-style">
+<style id="focus-sound-setup-style">
 #focusSoundSetupModal{position:fixed;inset:0;z-index:9999;display:none;place-items:center;padding:22px;background:rgba(27,36,31,.78);backdrop-filter:blur(5px)}
 #focusSoundSetupModal.open{display:grid}
 .focus-sound-setup-card{width:min(680px,100%);max-height:min(90vh,760px);overflow:auto;background:var(--paper,#f3ecdc);color:var(--ink,#1b241f);border:4px solid var(--ink,#1b241f);padding:30px}
