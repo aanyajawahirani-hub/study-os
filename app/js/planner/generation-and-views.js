@@ -80,7 +80,56 @@ const MAX_STUDY_BLOCK_MINUTES=90;
 const MIN_STUDY_BLOCK_MINUTES=15;
 function pomodoroSessionMinutes(){return Math.max(MIN_STUDY_BLOCK_MINUTES,Math.min(MAX_STUDY_BLOCK_MINUTES,Number(window.studyOSPomodoro?.work)||25));}
 function pomodoroBreakMinutes(){return Math.max(0,Math.min(60,Number(window.studyOSPomodoro?.break)||5));}
-function openAvailabilitySetup(message){alert(message);showSection("planner");document.querySelector('[data-window="availability"]')?.click();}
+function openAvailabilitySetup(message){
+  alert(message);
+  showSection("planner");
+  const tab=document.querySelector('.planner-tab[data-window="availability"]');
+  if(tab)tab.click();
+  else{
+    document.querySelectorAll(".planner-tab").forEach(button=>button.classList.remove("active"));
+    document.querySelectorAll(".planner-window").forEach(panel=>panel.classList.toggle("active",panel.dataset.windowPanel==="availability"));
+  }
+}
+function syncDailyStudyCapacityInput(){
+  const input=$("dailyStudyLimitMinutes");
+  if(input)input.value=state.dailyStudyLimitMinutes??"";
+}
+function saveDailyStudyCapacity(){
+  const input=$("dailyStudyLimitMinutes");
+  const value=Number(input?.value);
+  if(!Number.isInteger(value)||value<15||value>720){
+    alert("Enter a daily study capacity between 15 and 720 minutes.");
+    input?.focus();
+    return false;
+  }
+  state.dailyStudyLimitMinutes=value;
+  state.plannerConfirmedSignature="";
+  saveState();
+  renderPlanner();
+  alert("Daily study capacity saved.");
+  return true;
+}
+function addStudyAvailability(){
+  const day=Number($("availDay2")?.value);
+  const start=$("availStart2")?.value||"";
+  const end=$("availEnd2")?.value||"";
+  if(!Number.isInteger(day)||day<0||day>6||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(start)||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(end)||mins(end)<=mins(start)){
+    alert("Choose a valid day and a study window with an end time after its start time.");
+    return;
+  }
+  if(state.availability.some(item=>Number(item.day)===day&&item.start===start&&item.end===end)){
+    alert("That study window is already saved.");
+    return;
+  }
+  state.availability.push({day,start,end});
+  state.plannerConfirmedSignature="";
+  saveState();
+  renderPlanner();
+  generatePlan();
+}
+$("saveDailyStudyLimit")?.addEventListener("click",saveDailyStudyCapacity);
+$("addAvailability2")?.addEventListener("click",addStudyAvailability);
+syncDailyStudyCapacityInput();
 function plannerConstraintSummary(){
  const windows=(state.availability||[]).map(x=>DAYS[Number(x.day)]+" "+x.start+"–"+x.end).join(", ")||"No study windows entered";
  const classes=(state.activities||[]).map(x=>x.title||"Class/tuition").join(", ")||"None recorded";
