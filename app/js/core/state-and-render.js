@@ -1,4 +1,3 @@
-
 const $=id=>document.getElementById(id);
 const blocksEl=$("blocks"),countEl=$("count"),pctEl=$("pct"),nextEl=$("next"),plannedEl=$("planned"),slotsEl=$("slots"),notifyBtn=$("notify"),timerEl=$("timer"),focusTimerEl=$("focusTimer"),focusHeaderStateEl=$("focusHeaderState"),focusStateEl=$("focusState"),focusActionEl=$("focusAction");
 const DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
@@ -140,3 +139,4 @@ function removeAvailability(i){state.availability.splice(i,1);saveState();genera
 function removeVacation(i){state.vacations.splice(i,1);saveState();generatePlan();renderPlanner()}
 function removeExam(i){state.exams.splice(i,1);saveState();generatePlan();renderPlanner()}
 function removeActivity(i){state.activities.splice(i,1);saveState();generatePlan();renderPlanner()}
+function removeExtra(i){state.extras.splice(i,1);saveState();generatePlan();renderPlanner()}

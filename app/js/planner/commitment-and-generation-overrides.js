@@ -1,4 +1,3 @@
-
 function commitmentActiveOnDay(x,key,dow){
   const from=x.from||x.date||"9999-12-31",to=x.to||x.date||from;
   if(key<from||key>to)return false;

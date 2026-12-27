@@ -1,4 +1,3 @@
-}
 async function estimateDeadlineWithAI(deadline){
   try{
     const r=await fetch("/api/ai",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({message:"Estimate the approximate study minutes for this deadline. Do not create or change anything else. Deadline: "+JSON.stringify(deadline),context:{deadlines:[deadline]},mode:"estimate_deadline"})});
@@ -86,3 +85,4 @@ $("generatePlan").onclick=generatePlan;
 function renderReminderSection(){const target=$("reminderSectionSlots");target.innerHTML=times.length?times.map((t,i)=>'<label class="slot"><input type="time" value="'+t+'" onchange="saveTime('+i+',this.value)"><span>Reminder '+(i+1)+'</span></label>').join(""):'<div class="insight">No reminder slots yet.</div>'}
 function saveTime(i,v){times[i]=v;state.times=times;saveState();syncReminders()}
 async function syncReminders(){try{const authHeaders=await studyOSApiHeaders();await fetch("/api/reminders",{method:"POST",headers:{...authHeaders,"content-type":"application/json"},body:JSON.stringify({times,labels:state.plan.map(x=>x.subject+" · "+x.task),timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||"Asia/Kolkata"})})}catch(e){console.warn("StudyOS reminders could not be synced:",e)}}
+function renderProgress(){const el=$("progressStats"),sessions=Number(localStorage.getItem("studyos-focus-count")||0);el.innerHTML='<div class="insight"><b>'+state.done.length+'</b><br>blocks completed</div><div class="insight"><b>'+sessions+'</b><br>focus sessions</div><div class="insight"><b>'+times.length+'</b><br>reminder slots</div>'}

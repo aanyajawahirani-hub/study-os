@@ -1,4 +1,3 @@
-function renderProgress(){const el=$("progressStats"),sessions=Number(localStorage.getItem("studyos-focus-count")||0);el.innerHTML='<div class="insight"><b>'+state.done.length+'</b><br>blocks completed</div><div class="insight"><b>'+sessions+'</b><br>focus sessions</div><div class="insight"><b>'+times.length+'</b><br>reminder slots</div>'}
 const PLANNER_PAGE_MAP={plan:null,ai:null,deadlines:"deadlines",availability:"availability",activities:"activities",extras:"extras",exams:"exams",exceptions:"exceptions"};
 function showSection(name){
   const plannerPages=Object.prototype.hasOwnProperty.call(PLANNER_PAGE_MAP,name);
@@ -219,3 +218,4 @@ document.querySelectorAll("[data-cooking-jump]").forEach(b=>b.addEventListener("
     }
   };
   // Account onboarding above is the only authority for first-run clock and notification guidance.
+})();

@@ -1,4 +1,3 @@
-function removeExtra(i){state.extras.splice(i,1);saveState();generatePlan();renderPlanner()}
 function renderToday(){
   const key=todayKey(), rows=state.plan.filter(x=>x.date===key).sort((a,b)=>a.start.localeCompare(b.start));
   blocksEl.innerHTML=rows.length?rows.map(x=>'<button class="block '+(state.done.includes(x.id)?"done":"")+'" data-id="'+x.id+'"><time>'+x.start+'</time><span class="dot">'+(state.done.includes(x.id)?"✓":"")+'</span><span class="copy"><b>'+esc(x.subject)+'</b><p>'+esc(x.task)+'</p></span><span>'+x.duration+'m</span></button>').join(""):'<div class="insight"><b>No study blocks today.</b><br>Tell StudyOS when you can study and what is due, then rebuild the plan.</div>';
@@ -88,3 +87,4 @@ function renderGeneratedPlan(){
   state.plan.forEach(x=>(days[x.date]??=[]).push(x));
   const keys=Object.keys(days).sort();
   el.innerHTML=keys.length?keys.map(k=>'<div class="day-label">'+new Date(k+"T12:00:00").toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"short"}).toUpperCase()+'</div>'+days[k].sort((a,b)=>a.start.localeCompare(b.start)).map(x=>'<div class="timeline-block"><time>'+x.start+'</time><div><b>'+esc(x.subject)+'</b><p>'+esc(x.task)+'</p></div><span>'+x.duration+' min</span></div>').join("")).join(""):'<div class="insight"><b>The run is waiting.</b><br>Give StudyOS your deadlines and real study windows, then build it. No invented hours.</div>';
+}
