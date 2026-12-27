@@ -1,7 +1,11 @@
 import { Redis } from "@upstash/redis";
+import authenticate from "./_lib/auth.js";
 
 export default async function handler(req,res){
   if(req.method!=="POST")return res.status(405).json({error:"Method not allowed"});
+
+  const auth=await authenticate(req);
+  if(auth.error)return res.status(auth.status).json({error:auth.error});
 
   const origin=req.headers.origin;
   const allowedOrigins=new Set([process.env.STUDYOS_APP_ORIGIN,"https://study-os-xi-three.vercel.app","https://study-k0ehdto7a-aanyajawahirani-hub.vercel.app"].filter(Boolean));
@@ -17,12 +21,12 @@ export default async function handler(req,res){
     if(count===1)await redis.expire(key,3700);
     if(count>30)return res.status(429).json({error:"AI rate limit reached. Try again later."});
   }catch(_){
-    /* Redis is optional for development. Core AI behavior remains available if rate limiting is unavailable. */
+    if(process.env.NODE_ENV==="production")return res.status(503).json({error:"Planner AI is temporarily unavailable because request protection could not be verified."});
   }
 
-  const provider=process.env.OPENAI_API_KEY?"openai":"groq";
-  const apiKey=provider==="openai"?process.env.OPENAI_API_KEY:process.env.GROQ_API_KEY;
-  if(!apiKey)return res.status(503).json({error:"Planner AI is not configured. Add OPENAI_API_KEY or GROQ_API_KEY to the server environment."});
+  // StudyOS uses Groq explicitly. An unrelated OPENAI_API_KEY must never change providers.
+  const apiKey=process.env.GROQ_API_KEY;
+  if(!apiKey)return res.status(503).json({error:"Groq is not configured. Add GROQ_API_KEY to the server environment."});
 
   const body=req.body||{};
   const message=typeof body.message==="string"?body.message.slice(0,4000):"";
@@ -30,16 +34,8 @@ export default async function handler(req,res){
   const attachment=body.attachment||null;
   const mode=typeof body.mode==="string"?body.mode:"planner";
 
-  let baseURL=provider==="openai"?"https://api.openai.com/v1":(process.env.OPENAI_BASE_URL||"https://api.groq.com/openai/v1");
-  baseURL=baseURL.replace(/\/$/,"");
-  if(provider==="groq"){
-    if(baseURL==="https://groq.com"||baseURL==="https://api.groq.com")baseURL="https://api.groq.com/openai/v1";
-    else if(baseURL==="https://api.groq.com/openai")baseURL="https://api.groq.com/openai/v1";
-  }
-  // Use a known-compatible model for OpenAI. Do not let a stale dashboard AI_MODEL override it.
-  let model=provider==="openai"?"gpt-4.1-mini":(process.env.AI_MODEL||process.env.STUDYOS_AI_MODEL||"openai/gpt-oss-20b");
-  if(provider==="groq"&&(!model||model==="llama-3.3-70b-versatile"))model="openai/gpt-oss-20b";
-  if(provider==="groq"&&model==="llama-3.3-70b-versatile")model="openai/gpt-oss-20b";
+  const baseURL="https://api.groq.com/openai/v1";
+  const model=process.env.GROQ_MODEL||"openai/gpt-oss-20b";
 
   const system=`You are StudyOS, an action-taking student scheduling assistant. You are not a generic chatbot. Your job is to change the user's planner state when they ask.
 
@@ -111,6 +107,7 @@ When mode=estimate_deadline, return estimateMinutes as a positive approximate nu
     if(!Array.isArray(parsed.actions))parsed.actions=[];
     return res.status(200).json({
       reply:String(parsed.reply||"I updated the planner.").slice(0,1000),
+      estimateMinutes:Number.isFinite(Number(parsed.estimateMinutes))?Math.max(0,Math.min(2000,Math.round(Number(parsed.estimateMinutes)))):null,
       actions:parsed.actions.slice(0,20)
     });
   }catch(e){
