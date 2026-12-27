@@ -5,3 +5,7 @@
 .exam-engine .exam-subject-rows{gap:9px!important}
 .exam-engine .exam-subject-row{padding:11px!important}
 aside#appSidebar{overflow-y:auto;overflow-x:hidden;padding-bottom:150px}
+
+/* Exam layout and edit-control styles consolidated from the former runtime patch. */
+.exam-engine{padding:17px!important}.exam-guide-title{font-size:clamp(27px,3.2vw,42px)!important;margin:12px 0 8px!important}.exam-lede{margin-top:6px!important}.upload-grid{gap:10px!important}.upload-card{padding:14px!important}.manual-adjust{gap:8px!important;padding:13px!important}.exam-material-note{margin-top:12px!important;padding:11px!important}.exam-subject-rows{gap:8px!important;margin-top:12px!important}.exam-bulk{padding:12px!important;margin-top:12px!important}.exam-build-btn{margin-top:13px!important}.row-actions{display:flex;align-items:center;gap:8px}.edit-btn{border:1px solid var(--ink);background:transparent;color:var(--ink);padding:7px 9px;font-size:8px;font-weight:800;cursor:pointer}.edit-btn:hover{background:var(--surface2)}";
+
