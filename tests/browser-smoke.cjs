@@ -69,7 +69,9 @@ const session={access_token:"browser-test-token",token_type:"bearer",expires_in:
     await page.locator('[data-section="focus"]').first().click();
     await page.waitForFunction(()=>document.querySelector("#section-focus")?.classList.contains("active"));
     await page.locator("#focusPageStart").click();
-    await page.waitForTimeout(150);
+    await page.waitForFunction(()=>document.querySelector("#focusSoundSetupModal")?.classList.contains("open"));
+    await page.locator("#focusSoundSetupSilent").click();
+    await page.waitForFunction(()=>document.querySelector("#focusPageStart")?.textContent.includes("PAUSE"));
     await page.locator("#focusPageStart").click();
     await page.locator("#focusPageReset").click();
     await page.locator("#openPomodoro").click();
