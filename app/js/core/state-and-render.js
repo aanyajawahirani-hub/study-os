@@ -126,10 +126,14 @@ function updateCookingExperience(){
   $("cookingAvailabilityCount").textContent=state.availability.length?String(state.availability.length).padStart(2,"0"):"AUTO";
   const primary=$("cookingPrimaryAction");
   if(primary)primary.onclick=()=>{
-    if(stage==="cooked")showSection("deadlines");
-    else if(stage==="locked"){generatePlan();updateCookingExperience()}
-    else if(stage==="recovering")showSection("deadlines");
-    else showSection("plan");
+    if(stage==="cooked"){showSection("deadlines");return}
+    if(stage==="locked"){
+      const result=generatePlan();
+      if(result?.ok)showSection("plan");
+      updateCookingExperience();
+      return;
+    }
+    showSection("plan");
   };
 }
 
