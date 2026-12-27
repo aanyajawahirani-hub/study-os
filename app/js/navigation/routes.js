@@ -7,7 +7,7 @@ function showSection(name){
   document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
   const target=$("section-"+sectionName);
   if(target)target.classList.add("active");
-  document.querySelectorAll("[data-section]").forEach(b=>b.classList.toggle("active",b.dataset.section===name));
+  document.querySelectorAll("button[data-section]").forEach(b=>b.classList.toggle("active",b.dataset.section===name));
   document.querySelectorAll(".planner-window").forEach(w=>w.classList.remove("active"));
   if(plannerPages&&PLANNER_PAGE_MAP[name]){
     const w=document.querySelector('[data-window-panel="'+PLANNER_PAGE_MAP[name]+'"]');
