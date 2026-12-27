@@ -41,3 +41,22 @@ test("validates exam counts and caps", () => {
   assert.equal(cleanAction({type:"add_exam",subject:"Science",date:"2027-02-01",syllabusHours:5,pyqCount:20,sampleCount:2,pyqMinutes:60,sampleMinutes:120,errorMinutes:45,finalDays:2,finalMinutes:60}).type,"add_exam");
   assert.equal(cleanAction({type:"add_exam",subject:"Science",date:"2027-02-01",syllabusHours:5,pyqCount:-1,sampleCount:2,pyqMinutes:60,sampleMinutes:120,errorMinutes:45,finalDays:2,finalMinutes:60}),null);
 });
+
+test("validates updates, removals, availability and calendar rules", () => {
+  assert.deepEqual(cleanAction({type:"update_deadline",match:"Math",minutes:null}),{type:"update_deadline",match:"Math",minutes:null});
+  assert.deepEqual(cleanAction({type:"remove_availability",day:6}),{type:"remove_availability",day:6});
+  assert.deepEqual(cleanAction({type:"set_calendar_rule",sundayBlocked:true}),{type:"set_calendar_rule",sundayBlocked:true});
+  assert.deepEqual(cleanAction({type:"remove_exam",match:"Science"}),{type:"remove_exam",match:"Science"});
+});
+
+test("validates activities, recurring commitments and vacation ranges", () => {
+  assert.equal(cleanAction({type:"add_activity",title:"Tuition",date:"2027-01-03",start:"16:00",end:"17:30",scope:"tuition"}).type,"add_activity");
+  assert.equal(cleanAction({type:"add_extra",title:"Robotics",day:6,start:"10:00",end:"12:00",scope:"robotics"}).type,"add_extra");
+  assert.equal(cleanAction({type:"set_vacation",start:"2027-01-01",end:"2027-01-04"}).type,"set_vacation");
+  assert.equal(cleanAction({type:"set_vacation",start:"2027-01-05",end:"2027-01-04"}),null);
+});
+
+test("rejects invalid values instead of coercing strings to numbers", () => {
+  assert.equal(cleanAction({type:"add_deadline",subject:"Math",title:"Task",due:"2027-01-01",minutes:"60"}),null);
+  assert.equal(cleanAction({type:"update_exam",match:"Science",pyqCount:"12"}),null);
+});
