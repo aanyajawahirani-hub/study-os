@@ -39,7 +39,7 @@ module.exports = async function (req, res) {
         const [rh, rm] = reminder.time.split(":").map(Number);
         const elapsed = nowMinutes - (rh * 60 + rm);
         if (elapsed < 0 || elapsed > 15) continue;
-        const sentKey = "studyos:sent:" + userId + ":" + today + ":" + reminder.id;
+        const sentKey = "studyos:sent:" + userId + ":" + today + ":" + reminder.id + ":" + reminder.time;
         if (await redis.get(sentKey)) continue;
         checked++;
         let delivered = 0;
