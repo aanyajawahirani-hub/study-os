@@ -1,5 +1,6 @@
 const { Redis } = require("@upstash/redis");
 const authenticate = require("./_lib/auth");
+const { isValidPushSubscription } = require("./_lib/push-validation");
 
 module.exports = async function (req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
@@ -7,10 +8,8 @@ module.exports = async function (req, res) {
   if (auth.error) return res.status(auth.status).json({ error: auth.error });
   try {
     const subscription = req.body && req.body.subscription;
-    if (!subscription || typeof subscription.endpoint !== "string" ||
-        !subscription.endpoint.startsWith("https://") ||
-        !subscription.keys || !subscription.keys.p256dh || !subscription.keys.auth) {
-      return res.status(400).json({ error: "Invalid push subscription" });
+    if (!isValidPushSubscription(subscription)) {
+      return res.status(400).json({ error: "Invalid or unsupported push subscription endpoint" });
     }
     const redis = Redis.fromEnv();
     const userId = auth.user.id;
