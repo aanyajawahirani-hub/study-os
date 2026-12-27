@@ -1822,7 +1822,7 @@ function renderPlanner(){
   if(el)el.innerHTML=state.exams.length?state.exams.map((x,i)=>'<div class="data-row"><div><b>'+esc(x.subject)+'</b><small>Exam '+esc(x.date)+' · '+x.pyqCount+' PYQs · '+x.sampleCount+' sample papers · '+x.finalDays+' final days</small></div><button class="remove-btn" onclick="removeExam('+i+')">×</button></div>').join(""):'<div class="insight">No exam plans yet.</div>';
   if(act)act.innerHTML=state.activities.length?state.activities.map((x,i)=>'<div class="data-row"><div><b>'+esc(x.title)+'</b><small>'+esc(x.subject||"All subjects")+(x.teacher?' · '+esc(x.teacher):'')+' · '+esc(x.from||x.date)+' → '+esc(x.to||x.date)+' · '+(x.repeat&&Array.isArray(x.slots)?esc(x.slots.map(s=>(s.days||[]).map(d=>DAYS[d]).join("/")).join(" + "))+" · "+esc(x.start)+" → "+esc(x.end):esc(x.start)+" → "+esc(x.end))+(x.location?' · '+esc(x.location):'')+(x.meetingLink?' · online':'')+'</small></div><button class="remove-btn" onclick="removeActivity('+i+')">×</button></div>').join(""):'<div class="insight">No academic commitments yet.</div>';
   if(ext)ext.innerHTML=state.extras.length?state.extras.map((x,i)=>'<div class="data-row"><div><b>'+esc(x.title)+'</b><small>'+esc(x.from)+' → '+esc(x.to)+' · '+DAYS[Number(x.day)]+' · '+(x.mode==="hours"?esc(x.hours)+" h/day · no fixed time":esc(x.start)+" → "+esc(x.end))+(x.note?' · '+esc(x.note):'')+'</small></div><button class="remove-btn" onclick="removeExtra('+i+')">×</button></div>').join(""):'<div class="insight">No other commitments yet.</div>';
-  const a2=$("availabilityList"); if(a2)a2.innerHTML=al?al.innerHTML:"";
+  const a2=$("availabilityList"); if(a2)a2.innerHTML=al?al.innerHTML:""; updateCookingExperience();
 }
 function updateCookingExperience(){
   const hero=$("cookingHero");if(!hero)return;
@@ -3534,14 +3534,14 @@ aside#appSidebar .streak b{color:var(--sidebar-text)!important}
     pending=document.createElement("section");
     pending.id="studyos-pending-panel";
     pending.className="panel";
-    pending.innerHTML='<div class="head"><b>UNFINISHED WORK</b><span id="pendingPlanCount">0 blocks</span></div><details class="plan-pending-disclosure"><summary>Review unfinished work <span>Open only when you need to reschedule something</span></summary><div id="pendingPlanList"></div></details>';
+    pending.innerHTML='<div class="head"><b>UNFINISHED WORK</b><span id="pendingPlanCount">0 blocks</span></div><details class="plan-pending-disclosure" open><summary><span>REVIEW UNFINISHED WORK</span><small>Choose what to reschedule or keep pending</small></summary><div id="pendingPlanList"></div></details>';
     host.insertAdjacentElement("afterend",pending);
   }
   if(!history){
     history=document.createElement("section");
     history.id="studyos-plan-history";
     history.className="panel";
-    history.innerHTML='<div class="head"><b>COMPLETED HISTORY</b><span id="planHistoryCount">0 completed blocks</span></div><div id="planHistoryList" class="plan-history-list"></div>';
+    history.innerHTML='<details class="plan-history-disclosure"><summary><span><b>COMPLETED HISTORY</b><small id="planHistoryCount">0 completed blocks</small></span><span class="pending-group-action">VIEW HISTORY</span></summary><div id="planHistoryList" class="plan-history-list"></div></details>';
     pending.insertAdjacentElement("afterend",history);
   }
   const originalRender=window.renderGeneratedPlan||renderGeneratedPlan;
@@ -3553,7 +3553,7 @@ aside#appSidebar .streak b{color:var(--sidebar-text)!important}
     const el=$("generatedPlan");
     if(el){
       const keys=Object.keys(days).sort();
-      el.innerHTML=keys.length?keys.map(k=>'<div class="day-label">'+new Date(k+"T12:00:00").toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"short"}).toUpperCase()+'</div>'+days[k].sort((a,b)=>a.start.localeCompare(b.start)).map(x=>'<div class="timeline-block"><time>'+esc(x.start)+'</time><div><b>'+esc(x.subject)+'</b><p>'+esc(x.task)+'</p></div><span>'+x.duration+' min</span></div>').join("")).join(""):'<div class="insight"><b>No active study blocks.</b><br>Your previous unfinished work is kept separately below. Add or rebuild your upcoming plan when you are ready.</div>';
+      el.innerHTML=keys.length?keys.map(k=>'<div class="day-label">'+new Date(k+"T12:00:00").toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"short"}).toUpperCase()+'</div>'+days[k].sort((a,b)=>a.start.localeCompare(b.start)).map(x=>'<div class="timeline-block"><time>'+esc(x.start)+'</time><div><b>'+esc(x.subject)+'</b><p>'+esc(x.task)+'</p></div><span>'+x.duration+' min</span></div>').join("")).join(""):'<div class="insight"><b>No upcoming study sessions are scheduled.</b><br>There are no blocks dated today or later in the generated plan. Your overdue unfinished work is listed below. Rebuild the plan when you are ready.</div>';
     }
     const old=(state.plan||[]).filter(x=>x.date<today&&!state.done.includes(x.id)).sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start));
     const completed=(state.plan||[]).filter(x=>x.date<today&&state.done.includes(x.id)).sort((a,b)=>b.date.localeCompare(a.date)||a.start.localeCompare(b.start));
@@ -3571,7 +3571,7 @@ aside#appSidebar .streak b{color:var(--sidebar-text)!important}
     if(hc)hc.textContent=completed.length+" completed block"+(completed.length===1?"":"s");
     if(hl)hl.innerHTML=completed.length?completed.map(x=>'<div class="plan-status-row"><div class="plan-status-main"><b>'+esc(x.subject)+' · '+esc(x.task)+'</b><small>'+new Date(x.date+"T12:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})+' · '+esc(x.start)+' · '+Number(x.duration||0)+' min · Completed</small></div></div>').join(""):'<div class="plan-status-empty">Completed blocks from previous days will be kept here.</div>';
     const summary=$("planSummary");
-    if(summary)summary.textContent=active.length?active.length+" active blocks · "+old.length+" pending":"No active blocks · "+old.length+" pending";
+    if(summary)summary.textContent=active.length?active.length+" upcoming blocks · "+old.length+" unfinished":"No upcoming blocks · "+old.length+" unfinished";
   };
   document.addEventListener("click",function(e){
     const open=e.target.closest("[data-open-reschedule]");
@@ -4068,5 +4068,24 @@ aside#appSidebar .streak b{color:var(--sidebar-text)!important}
  .plan-pending-group>summary{align-items:flex-start}
  .plan-status-row{grid-template-columns:1fr!important}
 }
+</style>
+
+<style id="studyos-plan-priority-hierarchy">
+#studyos-pending-panel{margin-top:14px!important;border-left:3px solid var(--accent)!important}
+#studyos-pending-panel .plan-pending-disclosure{margin-top:8px!important}
+#studyos-pending-panel .plan-pending-disclosure>summary{padding:14px 2px!important;justify-content:flex-start!important;gap:18px!important}
+#studyos-pending-panel .plan-pending-disclosure>summary>span{color:var(--ink)!important;font-size:11px!important;font-weight:850!important;letter-spacing:.08em!important}
+#studyos-pending-panel .plan-pending-disclosure>summary>small{color:var(--muted)!important;font-size:10px!important;font-weight:400!important}
+#studyos-pending-panel .plan-pending-disclosure>summary:after{margin-left:auto}
+#studyos-plan-history{padding:0!important}
+#studyos-plan-history .plan-history-disclosure>summary{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 20px;cursor:pointer;list-style:none}
+#studyos-plan-history .plan-history-disclosure>summary::-webkit-details-marker{display:none}
+#studyos-plan-history .plan-history-disclosure>summary>span:first-child{display:grid;gap:4px}
+#studyos-plan-history .plan-history-disclosure>summary b{font-size:10px;letter-spacing:.12em;color:var(--ink)}
+#studyos-plan-history .plan-history-disclosure>summary small{font-size:10px;color:var(--muted);font-weight:400}
+#studyos-plan-history .plan-history-disclosure[open]>summary{border-bottom:1px solid var(--line)}
+#studyos-plan-history .plan-history-list{padding:0 20px 12px}
+#studyos-plan-history .plan-status-row{padding:10px 2px!important}
+@media(max-width:600px){#studyos-pending-panel .plan-pending-disclosure>summary{flex-direction:row!important;align-items:center!important;flex-wrap:wrap}#studyos-plan-history .plan-history-disclosure>summary{padding:14px}}
 </style>
 </body></html>
