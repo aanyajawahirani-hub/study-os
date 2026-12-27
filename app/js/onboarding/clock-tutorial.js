@@ -160,26 +160,6 @@
       setTimeout(()=>openStep(1),100);
       return;
     }
-    if(state.step===3&&b?.id==="saveSetup"){
-      setTimeout(()=>{
-        if(localStorage.getItem("studyos-settings")){
-          hideOtherOnboarding();
-          openStep(4);
-        }
-      },260);
-      return;
-    }
-    if(state.step===4&&b?.id==="notify"){
-      setTimeout(()=>{
-        if(window.Notification?.permission==="granted"){
-          finish();
-        }else{
-          hideOtherOnboarding();
-          render();
-        }
-      },350);
-      return;
-    }
     if(b?.id==="clockTutorialAction"){
       // "Got it" is a navigation control, not a second click on the same target.
       // It moves the guide forward without changing the underlying page layout.
@@ -192,6 +172,13 @@
   $("setupTimezone")?.addEventListener("input",()=>{if(state.active&&state.step===2)position()});
   window.addEventListener("resize",()=>{if(state.active)position()});
   window.addEventListener("scroll",()=>{if(state.active)position()},{passive:true});
+
+  window.addEventListener("studyos:clock-settings-saved",()=>{
+    if(state.active&&state.step===3){hideOtherOnboarding();openStep(4);}
+  });
+  window.addEventListener("studyos:notifications-enabled",()=>{
+    if(state.active&&state.step===4)finish();
+  });
 
   function startIfNeeded(){
     hideOtherOnboarding();
