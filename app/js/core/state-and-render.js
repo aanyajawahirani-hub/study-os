@@ -68,7 +68,7 @@ state.vacations=Array.isArray(state.vacations)?state.vacations:[];
 state.calendarRules=state.calendarRules||{sundayBlocked:false};
 state.exams=Array.isArray(state.exams)?state.exams:[];
 state.plan=Array.isArray(state.plan)?state.plan:[];
-state.done=Array.isArray(state.done)?state.done:[];
+state.done=Array.isArray(state.done)?state.done:[];state.pendingReviewed=Array.isArray(state.pendingReviewed)?state.pendingReviewed:[];
 state.times=Array.isArray(state.times)?state.times:[];
 state.focusSessions=Array.isArray(state.focusSessions)?state.focusSessions:[];
 let times=state.times||[];
