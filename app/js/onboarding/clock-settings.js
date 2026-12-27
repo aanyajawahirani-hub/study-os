@@ -45,12 +45,7 @@
   }
   save.addEventListener("click",saveClockSettings);
 
-    let pomo={mode:25,work:25,break:5,seconds:1500,running:false,onBreak:false,cycle:1,interval:null};
-function syncPomodoro(){const t=$("pomoTimer");if(!t)return;t.textContent=fmt(pomo.seconds);$("pomoCycleLabel").textContent=(pomo.onBreak?"BREAK":"FOCUS")+" · CYCLE "+pomo.cycle;$("pomoProgress").style.width=Math.max(0,Math.min(100,(1-pomo.seconds/((pomo.onBreak?pomo.break:pomo.work)*60))*100))+"%";$("pomoStatus").textContent=pomo.running?(pomo.onBreak?"BREAK IN PROGRESS":"FOCUS IN PROGRESS"):"READY. START WHEN YOU MEAN IT.";document.querySelectorAll("[data-pomo]").forEach(b=>b.classList.toggle("active",String(b.dataset.pomo)===String(pomo.mode)));}
-function setPomoMode(mode){if(mode==="custom"){$("pomoCustomFields").hidden=false;pomo.work=Math.max(5,Number($("pomoWork").value)||25);pomo.break=Math.max(1,Number($("pomoBreak").value)||5)}else{$("pomoCustomFields").hidden=true;pomo.work=Number(mode);pomo.break=mode==="50"?10:5}pomo.mode=mode;pomo.seconds=pomo.work*60;pomo.onBreak=false;pomo.running=false;clearInterval(pomo.interval);syncPomodoro();}
-function pomoBeep(){try{const ac=new (window.AudioContext||window.webkitAudioContext)(),o=ac.createOscillator(),g=ac.createGain();o.frequency.value=740;g.gain.value=.05;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.35)}catch(e){}}
-function togglePomodoro(){pomo.running=!pomo.running;clearInterval(pomo.interval);if(pomo.running){pomo.interval=setInterval(()=>{pomo.seconds--;syncPomodoro();if(pomo.seconds<=0){pomoBeep();if(pomo.onBreak){pomo.cycle++;pomo.onBreak=false;pomo.seconds=pomo.work*60}else{pomo.onBreak=true;pomo.seconds=pomo.break*60}if("serviceWorker"in navigator)navigator.serviceWorker.ready.then(r=>r.showNotification(pomo.onBreak?"Focus interval complete":"Break complete",{body:pomo.onBreak?"Take your break, then return for the next cycle.":"Next focus interval is ready."}));syncPomodoro()}},1000)}syncPomodoro();}
-document.querySelectorAll("[data-pomo]").forEach(b=>b.addEventListener("click",()=>setPomoMode(b.dataset.pomo)));$("pomoStart")?.addEventListener("click",togglePomodoro);$("pomoPause")?.addEventListener("click",togglePomodoro);$("pomoReset")?.addEventListener("click",()=>{pomo.running=false;clearInterval(pomo.interval);pomo.seconds=pomo.work*60;pomo.onBreak=false;pomo.cycle=1;syncPomodoro()});let authUser=window.studyOSAuthUser||null;
+  let authUser=window.studyOSAuthUser||null;
 document.body.classList.toggle("authed",!!authUser);
 window.studyOSAuthReady.then(user=>{
   if(!user)return;
