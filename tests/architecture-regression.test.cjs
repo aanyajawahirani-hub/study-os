@@ -41,6 +41,15 @@ test("rescheduling checks both Pomodoro spacing and daily study capacity",()=>{
   assert.match(pending,/freeWindowMinutes/);
 });
 
+test("static and generated planner controls do not use inline event attributes",()=>{
+  for(const source of [html,state,ai])assert.doesNotMatch(source,/\\bon(?:click|change|input)\\s*=/i);
+});
+
+test("static HTML IDs are unique",()=>{
+  const ids=[...html.matchAll(/\\bid=["']([^"']+)["']/g)].map(match=>match[1]);
+  assert.equal(new Set(ids).size,ids.length);
+});
+
 test("AI clear-plan actions do not immediately regenerate the cleared plan",()=>{
   assert.match(ai,/actions\.some\(action=>action\.type==="clear_plan"\)/);
   assert.match(ai,/renderToday\(\);renderGeneratedPlan\(\)/);
