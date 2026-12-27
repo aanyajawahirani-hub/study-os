@@ -74,7 +74,7 @@
       <div>
         <div class="next-time" id="nextTime">YOUR FIRST SESSION</div>
         <h3 id="nextTitle">Add your first study block.</h3>
-        <p id="next">Tell StudyOS what is due and when you can study. Your next block will appear here.</p>
+        <p id="next">Add deadlines and study availability to build your plan.</p>
       </div>
       <button class="next-action" data-focus-open>OPEN FOCUS</button>
     </div>
@@ -96,7 +96,7 @@
   </div>
 </div><section id="section-focus" class="section">
   <div class="planner-top">
-    <div><div class="eyebrow">FOCUS ROOM</div><h2 class="page-title">Clear desk.<br><em>Cook something real.</em></h2><p class="page-lede">Pick what you are working on, choose your sound preference, then start. Nothing plays before the session begins.</p></div>
+    <div><div class="eyebrow">FOCUS ROOM</div><h2 class="page-title">FOCUS</h2></div>
   </div>
   <div class="focus-workspace">
     <section class="focus-main focus-main-new">
@@ -112,11 +112,11 @@
       <div class="focus-actions" style="margin-top:9px">
         <button id="openPomodoro" class="focus-special">POMODORO TIMER →</button>
       </div>
-      <div class="focus-note" id="focusPageStatus">When the timer ends, StudyOS logs the session, sends a notification and waits for you to return.</div>
+      
     </section>
     <aside class="sound-board focus-music-board">
       <div class="head"><b>FOCUS SOUND</b><span id="focusSoundStatus">NOT PLAYING</span></div>
-      <p class="focus-sound-intro">Choose a sound preference now. StudyOS only starts audio after you start the focus session.</p>
+      
       <div class="sound-list">
         <button class="sound-choice focus-sound-choice active" data-focus-sound="deep"><span><b>Deep focus</b><small>ambient · low stimulation</small></span><span>01</span></button>
         <button class="sound-choice focus-sound-choice" data-focus-sound="lofi"><span><b>Lo-fi study</b><small>beat-led · steady</small></span><span>02</span></button>
@@ -124,7 +124,7 @@
         <button class="sound-choice focus-sound-choice" data-focus-sound="silence"><span><b>Silence</b><small>no audio</small></span><span>04</span></button>
       </div>
       <div class="spotify-strip">
-        <div><b>YOUR SOUND</b><small>Use one of the sound preferences above, or load an audio file from your own device. It will only play after the focus session starts.</small></div>
+        <div><b>YOUR SOUND</b></div>
         <input id="focusAudioFile" type="file" accept="audio/*">
         <div class="spotify-actions"><span id="focusAudioName" class="focus-file-name">No local sound selected</span></div><div class="spotify-link-row">
   <input id="spotifyLink" type="url" placeholder="Paste a Spotify track / album / playlist link">
@@ -138,8 +138,8 @@
 <section id="section-pomodoro" class="section">
   <div class="pomodoro-page">
     <div class="eyebrow">FOCUS / POMODORO</div>
-    <h2 class="page-title">THE POMODORO<br><em>ROOM.</em></h2>
-    <p class="page-lede">A dedicated cycle timer. Pick your work rhythm, start once, and let StudyOS handle the transitions.</p>
+    <h2 class="page-title">POMODORO TIMER</h2>
+    
     <div class="pomo-grid">
       <section class="pomo-clock">
         <div class="pomo-cycle-label" id="pomoCycleLabel">FOCUS · CYCLE 1</div>
@@ -155,9 +155,9 @@
         <div class="pomo-status" id="pomoStatus">READY. START WHEN YOU MEAN IT.</div>
       </section>
       <aside class="pomo-side">
-        <div class="head"><b>HOW IT WORKS</b><span>FOCUS → BREAK</span></div>
+        <div class="head"><b>FOCUS → BREAK</b></div>
         <div class="pomo-steps"><div><b>01</b><span>Focus for your chosen interval.</span></div><div><b>02</b><span>StudyOS alerts you when the interval ends.</span></div><div><b>03</b><span>Take the break, then start the next cycle.</span></div></div>
-        <div class="focus-note">This timer is separate from the regular Focus session so you can use a full Pomodoro workflow without cluttering the main Focus room.</div>
+        
       </aside>
     </div>
   </div>
@@ -166,16 +166,16 @@
     <div>
       <div class="eyebrow">STUDYOS PLANNER ENGINE</div>
       <h2 class="page-title" id="plannerPageTitle">Your actual study plan.</h2>
-      <p class="page-lede" id="plannerPageLede">StudyOS works around the life you actually have. Add the inputs it needs, then let the engine place the work.</p>
+      <p class="page-lede" id="plannerPageLede">Add your workload, availability and commitments to build a realistic plan.</p>
     </div>
     <button class="generate-btn" id="generatePlan">REBUILD MY PLAN</button>
   </div>
 
   <div class="cooking-hero" id="cookingHero">
     <div class="cooking-copy">
-      <div class="cooking-kicker">THE COOKING ENGINE <span id="cookingStateLabel">01 / COOKED</span></div>
-      <h2>LET'S GET YOU<br>FROM <em>COOKED</em><br>TO <strong>COOKING.</strong></h2>
-      <p id="cookingMessage">The oven is cold. Give StudyOS something to work with and we'll start turning the chaos into a run.</p>
+      <div class="cooking-kicker">PLAN STATUS <span id="cookingStateLabel">NOT STARTED</span></div>
+      <h2>YOUR PLAN<br><em>OVERVIEW</em></h2>
+      <p id="cookingMessage">Add deadlines and availability to get started.</p>
       <div class="cooking-actions">
         <button class="cooking-primary" id="cookingPrimaryAction" type="button">START WITH DEADLINES</button>
         <span id="cookingStats">0 inputs · 0 planned minutes</span>
@@ -191,7 +191,7 @@
         <div class="work-core"><span id="cookingCoreState">COOKED</span><small id="cookingCoreDetail">NO INPUTS YET</small></div>
       </div>
       <div class="stage-foot">
-        <span id="cookingStageHint">Hover the stack. Click a layer to edit it.</span>
+        
         <span id="cookingNext">01 / INPUT</span>
       </div>
     </div>
@@ -199,10 +199,10 @@
 
   <div class="planner-grid">
     <section class="panel ai-panel">
-      <div class="head"><b>YOUR ACADEMIC WEAPON</b><span>Your AI assistant · LIVE PLANNER</span></div>
-      <div class="ai-command-rail"><i class="ai-signal"></i>CONTEXT AWARE · STATE AWARE · ACTION READY</div>
+      <div class="head"><b>ACADEMIC WEAPON</b><span>AI planner assistant</span></div>
+      
       <div class="chat" id="chat">
-        <div class="message assistant">Let’s make your new schedule so that you actually cook in your exams. Ask me to change your schedule directly instead of doing it manually. Let me know when you have holidays or miss a deadline, and I’ll reschedule around them.</div>
+        <div class="message assistant">I can update your plan, manage deadlines and adjust around changes to your schedule. Tell me what you need.</div>
       </div>
       <div class="chat-compose">
         <textarea id="chatInput" rows="2" placeholder="Tell StudyOS what changed..."></textarea>
@@ -287,8 +287,8 @@
     <section class="planner-window" data-window-panel="exams">
   <div class="panel page-panel exam-engine">
     <div class="head"><b>EXAMS</b><span>Build the exam season</span></div>
-    <h2 class="exam-guide-title">YOUR ULTIMATE <em>EXAM PREP GUIDE.</em></h2>
-    <p class="page-lede exam-lede">Start with the timetable and syllabus if you have them. Then adjust every subject manually. Nothing is locked to the upload.</p>
+    <h2 class="exam-guide-title">EXAM SETUP</h2>
+    <p class="page-lede exam-lede">Upload your timetable or syllabus, then review and edit each subject.</p>
     <div class="upload-grid">
       <label class="upload-card"><span>01 · EXAM TIMETABLE</span><strong>Upload your exam dates & order</strong><small>Up to 20 files · PDF, image, CSV, JSON or text</small><input id="examTimetableFile" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,.json"><b id="examTimetableName">Not uploaded</b></label>
       <label class="upload-card"><span>02 · SYLLABUS</span><strong>Upload what each subject contains</strong><small>Up to 20 files · PDF, image, CSV, JSON or text</small><input id="examSyllabusFile" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,.json"><b id="examSyllabusName">Not uploaded</b></label>
@@ -329,9 +329,9 @@
     <div class="head"><b>YOUR ACTUAL STUDY PLAN</b><span id="planSummary">Waiting for your inputs</span></div>
     <div id="generatedPlan" class="timeline"></div>
   </section>
-</section><section id="section-syllabus" class="section"><div class="panel"><div class="head"><b>SYLLABUS</b><span>Track what remains</span></div><div class="insight"><b>No syllabus has been added yet.</b><br>Add subjects and chapters when you want StudyOS to track coverage. Nothing is pre-filled.</div></div></section><section id="section-reminders" class="section"><div class="panel"><div class="head"><b>REMINDERS</b><span>Up to 10/day</span></div><div id="reminderSectionSlots"></div><div class="insight">Reminder slots are synced from the Today view. Push notifications require browser permission and your notification keys to be configured.</div></div></section><section id="section-progress" class="section"><div class="panel"><div class="head"><b>PROGRESS</b><span>Real activity only</span></div><div class="insight"><b>Your progress starts at zero.</b><br>Completed study blocks and focus sessions will appear here. No sample streaks or fake statistics.</div><div id="progressStats" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px"></div></div></section>
+</section><section id="section-syllabus" class="section"><div class="panel"><div class="head"><b>SYLLABUS</b><span>Track what remains</span></div><div class="insight"><b>No syllabus has been added yet.</b><br>Add subjects and chapters when you want StudyOS to track coverage. Nothing is pre-filled.</div></div></section><section id="section-reminders" class="section"><div class="panel"><div class="head"><b>REMINDERS</b><span>Up to 10/day</span></div><div id="reminderSectionSlots"></div><div class="insight">Reminder slots are synced from the Today view. Push notifications require browser permission and your notification keys to be configured.</div></div></section><section id="section-progress" class="section"><div class="panel"><div class="head"><b>PROGRESS</b><span>Real activity only</span></div><div class="insight">Completed study blocks and focus sessions appear here.</div><div id="progressStats" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px"></div></div></section>
 <section id="section-account" class="section">
-  <div class="account-heading"><div><div class="eyebrow">YOUR STUDYOS IDENTITY</div><h2 class="page-title">My <em>account.</em></h2><p class="page-lede">Your details, academic profile and preferences. Edit them whenever your circumstances change.</p></div><div class="account-avatar" id="accountAvatar" aria-hidden="true">S</div></div>
+  <div class="account-heading"><div><div class="eyebrow">YOUR STUDYOS IDENTITY</div><h2 class="page-title">My <em>account.</em></h2></div><div class="account-avatar" id="accountAvatar" aria-hidden="true">S</div></div>
   <div class="account-layout">
     <section class="panel account-panel"><div class="head"><b>PERSONAL INFORMATION</b><span>EDITABLE</span></div>
       <div class="account-fields">
