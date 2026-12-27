@@ -51,7 +51,6 @@ const session={access_token:"browser-test-token",token_type:"bearer",expires_in:
     assert.match(await page.locator("#plannerPageTitle").innerText(),/study plan/i);
     await page.locator('[data-section="focus"]').first().click();
     await page.waitForFunction(()=>document.querySelector("#section-focus")?.classList.contains("active"));
-    await page.locator('[data-section="pomodoro"]').first().click().catch(()=>{});
     const cssLoaded=await page.evaluate(()=>getComputedStyle(document.body).fontFamily);
     assert.ok(cssLoaded);
     await page.waitForTimeout(700);
