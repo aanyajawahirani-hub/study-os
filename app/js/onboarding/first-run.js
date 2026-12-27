@@ -27,6 +27,7 @@
       if(accountSettings&&accountSettings.timezone&&accountSettings.dateFormat){
         userSettings=accountSettings;
         localStorage.setItem(settingsKey,JSON.stringify(accountSettings));
+        window.studyOSSaveAccountSettings?.(accountSettings);
       }else if(isNewAccount){
         userSettings=null;
         localStorage.removeItem(settingsKey);
