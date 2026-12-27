@@ -21,7 +21,7 @@ function showSection(name){
   if(name==="ai"){$("plannerPageTitle").textContent="Academic Weapon";$("plannerPageLede").textContent="Ask the AI assistant to update your plan."}
   else if(name==="plan"){$("plannerPageTitle").textContent="Your study plan";$("plannerPageLede").textContent="Review your upcoming study sessions."}
 }
-document.querySelectorAll("[data-section]").forEach(b=>b.addEventListener("click",()=>showSection(b.dataset.section)));document.getElementById("sidebarToggle")?.addEventListener("click",()=>{
+document.querySelectorAll("button[data-section]").forEach(b=>b.addEventListener("click",()=>showSection(b.dataset.section)));document.getElementById("sidebarToggle")?.addEventListener("click",()=>{
   document.body.classList.toggle("sidebar-collapsed");
   const collapsed=document.body.classList.contains("sidebar-collapsed");
   const btn=document.getElementById("sidebarToggle");
