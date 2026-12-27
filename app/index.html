@@ -1105,7 +1105,7 @@ aside#appSidebar .streak b{font-size:27px!important;line-height:1.05!important;m
         <h3 id="nextTitle">Add your first study block.</h3>
         <p id="next">Tell StudyOS what is due and when you can study. Your next block will appear here.</p>
       </div>
-      <button class="next-action" onclick="openFocus()">OPEN FOCUS</button>
+      <button class="next-action" data-focus-open>OPEN FOCUS</button>
     </div>
   </div>
 
@@ -1488,7 +1488,7 @@ aside#appSidebar .streak b{font-size:27px!important;line-height:1.05!important;m
     </div>
     <div class="picker-actions"><button id="cancelTimePicker" type="button">Cancel</button><button id="confirmTimePicker" type="button">OK</button></div>
   </div>
-</div><div class="modal" id="focusModal"><div class="focuscard"><button class="close" onclick="closeFocus()">×</button><div class="eyebrow">FOCUS SESSION</div><div class="timer" id="focusTimer">25:00</div><div class="session-meta" id="focusState">Ready when you are.</div><div class="focus-controls" style="justify-content:center;margin-top:22px"><button onclick="setFocus(25)">25 MIN</button><button onclick="setFocus(50)">50 MIN</button><button onclick="setFocus(90)">90 MIN</button><label class="custom-duration">CUSTOM <input id="customFocusMinutes" type="number" min="5" max="180" step="5" placeholder="min" onchange="setCustomFocus()"></label><button onclick="resetFocus()">RESET</button><button class="primary" id="focusAction" onclick="toggleFocus()">START FOCUS</button></div></div></div>
+</div><div class="modal" id="focusModal"><div class="focuscard"><button class="close" data-focus-close>×</button><div class="eyebrow">FOCUS SESSION</div><div class="timer" id="focusTimer">25:00</div><div class="session-meta" id="focusState">Ready when you are.</div><div class="focus-controls" style="justify-content:center;margin-top:22px"><button data-focus="25">25 MIN</button><button data-focus="50">50 MIN</button><button data-focus="90">90 MIN</button><label class="custom-duration">CUSTOM <input id="customFocusMinutes" type="number" min="5" max="180" step="5" placeholder="min"></label><button data-focus-reset>RESET</button><button class="primary" id="focusAction" data-focus-toggle>START FOCUS</button></div></div></div>
 <script src="./js/planner/scheduling-core.js"></script>
   <script src="./js/core/state-and-render.js"></script>
 <script src="./js/focus/pomodoro.js"></script>
