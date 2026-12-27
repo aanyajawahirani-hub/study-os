@@ -101,6 +101,10 @@ API
 - Corrected reminder idempotency for same-day time changes and timezone clock formatting.
 - Replaced tutorial timing guesses with success events.
 - Added pure scheduling, date, AI action, push validation, architecture regression, and whole-app JavaScript syntax checks.
+- Extracted 27 embedded style blocks into ordered `base.css` and `overrides.css` files around the existing `refinements.css` layer. The HTML document dropped from about 168 KB to about 45.5 KB.
+- Removed inline event attributes from static HTML and generated planner/reminder markup; controls now use module-owned or delegated listeners.
+- Removed the obsolete planner-tab initializer after confirming there are no planner-tab controls in the current HTML.
+- Added regression checks for unique HTML IDs, CSS cascade order, stylesheet integrity, and absence of inline event attributes.
 
 ## Blocking or unresolved items
 
@@ -108,10 +112,11 @@ API
 2. **Browser end-to-end verification:** CI currently runs Node unit tests and syntax checks, not real browser interaction tests. Availability entry, class forms, navigation, AI action application, focus/Pomodoro interaction, and rescheduling still need browser-level regression coverage.
 3. **Live external integrations:** Groq requests, Supabase-authenticated API calls, Redis rate limiting, and actual Web Push delivery have not been verified with live credentials.
 4. **Focus/Pomodoro product contract:** Focus and Pomodoro remain separate timer state machines. The Focus screen's break controls need a decision: connect them to Pomodoro or remove the inert controls.
-5. **Inline handlers and global coupling:** inline event attributes and shared global bindings remain in the planner/focus UI. Convert them to module-owned delegated listeners incrementally; do not remove globals until all callers are traced.
-6. **Upload behavior:** exam timetable/syllabus uploads currently record filenames; they do not parse the file contents. UI copy and expectations must remain explicit until parsing is implemented.
-7. **Function callback tracing:** anonymous DOM callbacks and inline event handlers are grouped under their owner modules above. Their individual caller/dependency/side-effect review is still open.
-8. **Runtime smoke tests:** API CommonJS/ESM interop, deployed environment variables, and service-worker behavior require runtime tests beyond syntax checks.
+5. **Global coupling and programmatic handlers:** inline event attributes have been removed from static HTML and generated planner/reminder markup. Shared global bindings and some programmatic `.onclick` assignments remain. Convert these to module-owned listeners incrementally; do not remove globals until all callers are traced.
+6. **Visual regression check:** CSS was extracted in cascade order, and malformed nested style markers were removed. This needs browser screenshot comparison because moving late stylesheets into the document head can alter their order relative to dynamically injected styles.
+7. **Upload behavior:** exam timetable/syllabus uploads currently record filenames; they do not parse the file contents. UI copy and expectations must remain explicit until parsing is implemented.
+8. **Function callback tracing:** anonymous DOM callbacks and inline event handlers are grouped under their owner modules above. Their individual caller/dependency/side-effect review is still open.
+9. **Runtime smoke tests:** API CommonJS/ESM interop, deployed environment variables, and service-worker behavior require runtime tests beyond syntax checks.
 
 ## Merge gate
 
