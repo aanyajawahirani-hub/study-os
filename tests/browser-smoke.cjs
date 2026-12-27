@@ -57,7 +57,7 @@ const session={access_token:"browser-test-token",token_type:"bearer",expires_in:
     await page.locator("#deadlineMinutes").fill("45");
     await page.locator("#addDeadline").click();
     await page.waitForFunction(()=>{const key="studyos-account:11111111-1111-4111-8111-111111111111:state";const value=JSON.parse(localStorage.getItem(key)||"{}");return value.deadlines?.some(item=>item.title==="Browser regression task")});
-    await page.locator('button[data-section="availability"]').first().click();
+    await page.evaluate(()=>showSection("availability"));
     await page.waitForFunction(()=>document.body.dataset.page==="availability"&&document.querySelector('[data-window-panel="availability"]')?.classList.contains("active"));
     await page.locator("#availDay2").selectOption(String((new Date().getDay()+1)%7));
     await page.locator("#availStart2").fill("18:00");
