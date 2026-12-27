@@ -17,7 +17,7 @@ document.querySelectorAll("[data-focus-open]").forEach(b=>b.addEventListener("cl
 document.querySelectorAll("[data-focus-close]").forEach(b=>b.addEventListener("click",closeFocus));
 document.querySelectorAll("[data-focus-reset]").forEach(b=>b.addEventListener("click",resetFocus));
 document.querySelectorAll("[data-focus-toggle]").forEach(b=>b.addEventListener("click",toggleFocus));
-document.querySelectorAll("[data-break]").forEach(b=>b.addEventListener("click",()=>{focus.breakMinutes=Number(b.dataset.break);if(window.studyOSPomodoro){window.studyOSPomodoro.break=focus.breakMinutes;window.syncPomodoro?.()}else syncFocus()}));
+document.querySelectorAll("[data-break]").forEach(b=>b.addEventListener("click",()=>{focus.breakMinutes=Number(b.dataset.break);if(window.studyOSPomodoro){window.studyOSPomodoro.break=focus.breakMinutes;const input=$("pomoBreak");if(input)input.value=String(focus.breakMinutes);window.syncPomodoro?.()}else syncFocus()}));
 $("customFocusMinutes")?.addEventListener("change",setCustomFocus);
 
 function focusTasks(){return state.plan.filter(x=>x.date===todayKey()).sort((a,b)=>a.start.localeCompare(b.start)).filter(x=>!state.done.includes(x.id))}
