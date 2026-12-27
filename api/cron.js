@@ -1,5 +1,6 @@
 const { Redis } = require("@upstash/redis");
 const webpush = require("web-push");
+const { isValidPushSubscription } = require("./_lib/push-validation");
 
 module.exports = async function (req, res) {
   const expected = process.env.STUDYOS_CRON_SECRET;
@@ -47,6 +48,7 @@ module.exports = async function (req, res) {
         for (const serialized of subscriptions) {
           try {
             const subscription = typeof serialized === "string" ? JSON.parse(serialized) : serialized;
+            if(!isValidPushSubscription(subscription)){await redis.srem(subscriptionsKey,serialized);continue;}
             await webpush.sendNotification(subscription, JSON.stringify({
               title: "StudyOS ✦",
               body: reminder.message || "Your next study block is waiting.",
