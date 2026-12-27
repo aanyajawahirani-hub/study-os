@@ -1,5 +1,7 @@
 
-(function(){
+(async function(){
+  await window.studyOSAccountDataReady;
+  const sidebarKey=window.studyOSAccountCacheKey+":sidebar-collapsed";
   document.querySelectorAll("#appSidebar .navlink").forEach(link=>{
     const label=link.querySelector(".nav-label")?.textContent?.trim();
     if(label){link.setAttribute("aria-label",label);link.setAttribute("title",label);}
