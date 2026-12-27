@@ -109,15 +109,18 @@ function updateCookingExperience(){
   const workCount=state.deadlines.length+state.exams.length;
   const commitmentCount=state.activities.length+state.extras.length;
   const inputCount=workCount+state.availability.length+commitmentCount+state.vacations.length;
-  const plannedMinutes=state.plan.reduce((s,x)=>s+Number(x.duration||0),0);
+  const today=todayKey();
+  const plannedMinutes=state.plan.filter(x=>x.date>=today&&!state.done.includes(x.id)).reduce((s,x)=>s+Number(x.duration||0),0);
+  const completedMinutes=state.plan.filter(x=>state.done.includes(x.id)).reduce((s,x)=>s+Number(x.duration||0),0);
+  const allocatedMinutes=plannedMinutes+completedMinutes;
   const requiredMinutes=state.deadlines.reduce((s,x)=>s+estimateDeadlineMinutes(x),0)+buildExamTasks().reduce((s,x)=>s+Number(x.minutes||0),0);
-  const complete=requiredMinutes>0&&plannedMinutes>=requiredMinutes&&state.plan.length>0;
+  const complete=requiredMinutes>0&&allocatedMinutes>=requiredMinutes&&state.plan.length>0;
   let stage="cooked",label="01 / COOKED",message="The oven is cold. Give StudyOS something to work with and we'll start turning the chaos into a run.",button="START WITH DEADLINES",next="01 / INPUT",core="COOKED",detail="NO INPUTS YET";
   if(workCount>0&&!state.plan.length){stage="locked";label="03 / READY TO PLAN";message=state.availability.length&&Number.isInteger(state.dailyStudyLimitMinutes)?"Your study windows and daily capacity are saved. Add any missing commitments, review the constraints, then build the run.":"Before planning, add your actual study windows and maximum daily study capacity. Record school, tuition, recurring classes and one-off commitments so the schedule does not guess.";button="BUILD THE RUN";next="03 / BUILD";core="READY TO PLAN";detail=state.availability.length?(state.availability.length+" STUDY WINDOWS"):"STUDY WINDOWS REQUIRED";}
   else if(state.plan.length){stage="cooking";label="04 / COOKING";message=complete?"Absolutely cooking. Every required minute currently fits the plan.":"We're cooking. The run is built from the time you actually gave me."+ (requiredMinutes>plannedMinutes?" Some work still needs more hours.":"");button="OPEN THE RUN",next="04 / RUN",core="COOKING",detail=state.plan.length+" BLOCKS BUILT";}
-  const meter=Math.min(100,Math.round((plannedMinutes/Math.max(requiredMinutes||1,1))*100));
+  const meter=Math.min(100,Math.round((allocatedMinutes/Math.max(requiredMinutes||1,1))*100));
   hero.dataset.state=stage;
-  $("cookingStateLabel").textContent=label;$("cookingMessage").textContent=message;$("cookingPrimaryAction").textContent=button;$("cookingStats").textContent=inputCount+" inputs · "+plannedMinutes+" planned minutes";
+  $("cookingStateLabel").textContent=label;$("cookingMessage").textContent=message;$("cookingPrimaryAction").textContent=button;$("cookingStats").textContent=inputCount+" inputs · "+plannedMinutes+" planned min · "+completedMinutes+" completed min";
   $("cookingMeter").textContent=String(meter).padStart(2,"0")+"%";
   $("cookingCoreState").textContent=core;$("cookingCoreDetail").textContent=detail;$("cookingNext").textContent=next;
   $("cookingExamCount").textContent=String(state.exams.length).padStart(2,"0");
