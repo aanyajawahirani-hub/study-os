@@ -1,0 +1,7 @@
+/* Consolidated visual refinements previously injected by runtime patches. */
+.exam-engine{padding:21px!important}
+.exam-engine .upload-grid{gap:12px!important}
+.exam-engine .manual-adjust{padding:15px!important}
+.exam-engine .exam-subject-rows{gap:9px!important}
+.exam-engine .exam-subject-row{padding:11px!important}
+aside#appSidebar{overflow-y:auto;overflow-x:hidden;padding-bottom:150px}
