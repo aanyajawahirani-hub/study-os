@@ -7,9 +7,9 @@ function setCustomFocus(){const n=Math.max(5,Math.min(180,Number($("customFocusM
 function openFocus(){ $("focusModal").classList.add("open");syncFocus() }
 function closeFocus(){ $("focusModal").classList.remove("open") }
 function finishFocusSession(){focus.running=false;clearInterval(focus.interval);localStorage.setItem("studyos-focus-count",String(Number(localStorage.getItem("studyos-focus-count")||0)+1));state.focusSessions.unshift({date:todayKey(),duration:focus.mode,task:focusTaskTitle()});state.focusSessions=state.focusSessions.slice(0,20);saveState();renderFocusHistory();startCompletionAlert();syncFocus();renderProgress();}
-function startCompletionAlert(){window.focusNeedsAttention=true;document.title="FOCUS COMPLETE · STUDYOS";if("serviceWorker"in navigator)navigator.serviceWorker.ready.then(r=>r.showNotification("Focus session complete",{body:"Your session is done. Return to StudyOS to dismiss the alert.",tag:"studyos-focus-complete"}));beepUntilReturn();}
-function beepUntilReturn(){if(window.focusBeepTimer)clearInterval(window.focusBeepTimer);const beep=()=>{if(document.visibilityState==="visible"){try{const ac=new (window.AudioContext||window.webkitAudioContext)(),o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=.04;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.18)}catch(e){}}};beep();window.focusBeepTimer=setInterval(beep,1300);}
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&window.focusNeedsAttention){window.focusNeedsAttention=false;document.title="StudyOS";if(window.focusBeepTimer)clearInterval(window.focusBeepTimer)}});
+function startCompletionAlert(){window.focusNeedsAttention=true;document.title="FOCUS COMPLETE · STUDYOS";if("serviceWorker"in navigator)navigator.serviceWorker.ready.then(r=>r.showNotification("Focus session complete",{body:"Your session is done. Return to StudyOS to dismiss the alert.",tag:"studyos-focus-complete"})).catch(()=>{});playCompletionBeep();}
+function playCompletionBeep(){try{const ac=new (window.AudioContext||window.webkitAudioContext)(),o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=.04;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.18)}catch(_){}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&window.focusNeedsAttention){window.focusNeedsAttention=false;document.title="StudyOS"}});
 function toggleFocus(){if(focus.running){focus.running=false;clearInterval(focus.interval);stopSound();syncFocus();return}focus.running=true;startFocusSound();clearInterval(focus.interval);focus.interval=setInterval(()=>{focus.seconds--;syncFocus();if(focus.seconds<=0){finishFocusSession()}},1000);syncFocus()}
 function resetFocus(){focus.running=false;clearInterval(focus.interval);focus.seconds=focus.mode*60;syncFocus()}
 document.querySelectorAll("[data-focus]").forEach(b=>b.addEventListener("click",()=>setFocus(Number(b.dataset.focus))));
@@ -34,9 +34,21 @@ $("focusPageStart")?.addEventListener("click",()=>{if(focus.running)toggleFocus(
 $("focusPageReset")?.addEventListener("click",()=>resetFocus());
 $("focusPagePrev")?.addEventListener("click",()=>{const n=focusTasks().length;focusTaskIndex=n?((focusTaskIndex-1+n)%n):0;renderFocusPage()});
 $("focusPageNext")?.addEventListener("click",()=>{const n=focusTasks().length;focusTaskIndex=n?((focusTaskIndex+1)%n):0;renderFocusPage()});
-let focusAudio=null;
+let focusAudio=null,focusAudioUrl="";
 function stopSound(){if(focusAudio){focusAudio.pause();focusAudio.currentTime=0}}
-function startFocusSound(){stopSound();if(state.focusSound==="silence"){$("focusSoundStatus").textContent="SILENT";return}if(focusAudio){focusAudio.currentTime=0;focusAudio.loop=true;focusAudio.volume=.5;focusAudio.play().catch(()=>{});$("focusSoundStatus").textContent="LOCAL SOUND";return}$("focusSoundStatus").textContent="SELECTED · STARTED";}
+function setStudyOSFocusAudioFile(file){
+  if(!file)return false;
+  if(!file.type.startsWith("audio/")){alert("Choose an audio file.");return false}
+  stopSound();
+  if(focusAudioUrl)URL.revokeObjectURL(focusAudioUrl);
+  focusAudioUrl=URL.createObjectURL(file);
+  focusAudio=focusAudio||new Audio();focusAudio.src=focusAudioUrl;
+  $("focusAudioName").textContent=file.name;$("focusSoundStatus").textContent="LOCAL SOUND READY";
+  state.focusSound="local";saveState();return true;
+}
+window.setStudyOSFocusAudioFile=setStudyOSFocusAudioFile;
+function startFocusSound(){stopSound();if(state.focusSound==="silence"){$("focusSoundStatus").textContent="SILENT";return}if(focusAudio){focusAudio.currentTime=0;focusAudio.loop=true;focusAudio.volume=.5;focusAudio.play().catch(()=>{});$("focusSoundStatus").textContent="LOCAL SOUND";return}$("focusSoundStatus").textContent="NO SOUND SOURCE CONNECTED";}
+window.addEventListener("beforeunload",()=>{stopSound();if(focusAudioUrl)URL.revokeObjectURL(focusAudioUrl)});
 // StudyOS intentionally does not play generated placeholder audio. Sound choices are preferences; playback is started by the focus session via Spotify or a connected sound source.
 
 
@@ -44,6 +56,5 @@ function startFocusSound(){stopSound();if(state.focusSound==="silence"){$("focus
 document.querySelectorAll("[data-focus-sound]").forEach(b=>b.addEventListener("click",()=>{state.focusSound=b.dataset.focusSound;saveState();document.querySelectorAll("[data-focus-sound]").forEach(x=>x.classList.toggle("active",x===b));$("focusSoundStatus").textContent=b.dataset.focusSound==="silence"?"SILENT":"SELECTED";}));
 $("focusAudioFile")?.addEventListener("change",e=>{
   const file=e.target.files?.[0];if(!file)return;
-  focusAudio=focusAudio||new Audio();focusAudio.src=URL.createObjectURL(file);
-  $("focusAudioName").textContent=file.name;$("focusSoundStatus").textContent="LOCAL SOUND READY";
+  setStudyOSFocusAudioFile(file);
 });
