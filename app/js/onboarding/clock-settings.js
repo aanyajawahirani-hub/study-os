@@ -1,5 +1,6 @@
 
 (function(){
+  const $=id=>document.getElementById(id);
   const save=document.getElementById("saveSetup");
   const modal=document.getElementById("setupModal");
   if(!save||!modal)return;
