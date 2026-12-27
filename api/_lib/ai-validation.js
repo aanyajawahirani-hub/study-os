@@ -77,7 +77,8 @@ function validateAIResult(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   if (typeof value.reply !== "string" || value.reply.length > 2000) return null;
   if (!Array.isArray(value.actions) || value.actions.length > 20) return null;
-  const actions=value.actions.map(cleanAction).filter(Boolean);
+  const actions=value.actions.map(cleanAction);
+  if(actions.some(action=>action===null))return null;
   const estimate=value.estimateMinutes===null||value.estimateMinutes===undefined?null:number(value.estimateMinutes,0,2000,true);
   if(value.estimateMinutes!==null&&value.estimateMinutes!==undefined&&estimate===null)return null;
   return {reply:value.reply.trim().slice(0,1000),estimateMinutes:estimate,actions};
