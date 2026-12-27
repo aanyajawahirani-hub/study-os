@@ -56,7 +56,11 @@
     const blocked=protectedIntervals(date,day);
     if(blocked.some(interval=>start<interval.end&&end>interval.start)){alert("That time overlaps with a class or another commitment. Choose another date.");return}
     const otherBlocks=(state.plan||[]).filter(value=>value.id!==id&&value.date===date);
-    if(otherBlocks.some(value=>start<mins(value.start)+Number(value.duration||0)&&end>mins(value.start))){alert("That time overlaps with another study block. Choose another date.");return}
+    const breakMinutes=typeof pomodoroBreakMinutes==="function"?pomodoroBreakMinutes():5;
+    if(otherBlocks.some(value=>{
+      const otherStart=mins(value.start),otherEnd=otherStart+Number(value.duration||0);
+      return start<otherEnd+breakMinutes&&end+breakMinutes>otherStart;
+    })){alert("Leave your Pomodoro break between study blocks. Choose another date.");return}
     if(!Number.isInteger(state.dailyStudyLimitMinutes)||state.dailyStudyLimitMinutes<15){alert("Set your maximum daily study capacity before rescheduling.");showSection("availability");return}
     const freeWindowMinutes=windows.reduce((sum,window)=>sum+freeSlices(mins(window.start),mins(window.end),blocked).reduce((minutes,slice)=>minutes+Math.max(0,slice[1]-slice[0]),0),0);
     const reserved=reservedMinutesForDay(date,day);
