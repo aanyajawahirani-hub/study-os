@@ -261,3 +261,41 @@ The current static scan found DOM listener / programmatic click binding counts b
 - `showSection()` also writes `document.body.dataset.section`. Because the body matched that broad selector, it acquired a click listener. Any click inside a planner window then called `showSection("planner")`, which removed the active planner subpage. The route module now scopes both selectors to `button[data-section]`.
 - Removed an unconditional `[data-window-panel="availability"]{display:none!important}` rule that hid the availability setup panel.
 - The browser regression now asserts that adding a study window leaves the availability page open and that daily capacity remains editable. This caught both issues before merge.
+
+
+## Live integration audit update (2026-12-28)
+
+### Current branch quality gates
+
+- Current branch head: `ecdc559b7942e12ea46b657c535d6079639641c3`.
+- Chromium browser smoke workflow `52179447637`: completed successfully on this exact head.
+- Validation workflow `52179447638`: completed successfully on this exact head.
+- Both jobs are green. The browser workflow installs Chromium and completes its smoke suite; the validation workflow completes the Node test and syntax-check job.
+- These checks establish client/browser behavior and static validation only. They do not establish live API-provider or push-delivery behavior.
+
+### Production Supabase inspection
+
+- Connected project: `studyos-production`, region `ap-south-1`, PostgreSQL 17, status `ACTIVE_HEALTHY`.
+- Production migration history contains `20261227214735_create_studyos_user_state`.
+- `public.studyos_user_state` exists with columns `user_id uuid` (primary key and FK to `auth.users.id`), `state jsonb`, `settings jsonb`, and `updated_at timestamptz`.
+- RLS is enabled. Four policies exist for authenticated SELECT, INSERT, UPDATE, and DELETE. Each policy scopes rows to `auth.uid() = user_id`; UPDATE includes both `USING` and `WITH CHECK`.
+- The production table currently contains zero rows. No user planner data was read, changed, or migrated.
+- Table-level grants currently include broad privileges for `anon` as well as `authenticated`. RLS blocks anonymous row access under the current policy set, but the `anon` grants are unnecessary and should be narrowed in a separately reviewed permission change. No production grants were changed during this audit.
+- Supabase project health/security/performance checks completed. One security warning remains: leaked-password protection is disabled.
+
+### Live-test blockers and runtime risks
+
+- No dedicated test Auth users or test identities were available. No production Auth user was created and no synthetic planner row was inserted. Therefore a real authenticated upsert/read-back and cross-account isolation test remains unverified.
+- Browser persistence tests use a mocked Supabase client. They must not be described as a live authenticated Supabase round-trip.
+- The app's account-state module reads the remote row, caches by user ID, and writes with `onConflict: "user_id"`. Legacy browser keys are left intact and imported only after explicit user confirmation. Unit tests cover account cache isolation, import/decline, and same-account offline fallback.
+- A remote write failure sets `studyOSPersistenceOffline` and resolves the persistence promise as false; the current `saveState()` caller does not await or surface that result. Add a visible sync/error state and retry strategy before treating persistence as production-ready.
+- Groq, Upstash Redis rate limiting/reminder storage, authenticated deployed API requests, and Web Push delivery cannot be live-tested from the available connected project tools. Their runtime secrets are not readable through the repository or Supabase database connection. No deployment endpoint or non-Vercel runtime was supplied, and no deployment was attempted.
+- `api/ai.js` still contains two hard-coded legacy Vercel origins in its origin allowlist alongside `STUDYOS_APP_ORIGIN`. Replace these with an explicit configured origin policy before a non-Vercel deployment; do not use or access Vercel to do so.
+- The CommonJS/ESM interop between `api/ai.js` and `api/_lib/auth.js` / `ai-validation.js` remains unverified in the target serverless runtime.
+- The scheduled reminder workflow depends on GitHub Actions secrets `STUDYOS_CRON_SECRET` and `STUDYOS_CRON_URL`; repository secrets cannot be inspected by this audit. VAPID and Redis configuration also remain runtime-only.
+
+### Merge decision
+
+- Do not merge. The latest browser and validation workflows pass, but live authenticated Supabase round-trip/isolation, persistence sync-failure UX, Groq/API runtime, Redis rate limiting, Web Push delivery, visual screenshot regression, and callback-level dependency tracing remain open.
+- Branch remains 233 commits ahead of `main`, zero behind, with 46 changed files. Consolidate history and complete the five review observations before requesting merge authorization.
+- `main` remains untouched. No deployment or merge was performed.
