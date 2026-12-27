@@ -224,3 +224,24 @@ Do not merge to `main` until the account-scoped persistence work is complete, th
 - Removed redundant sidebar sublabels and shortened the five-step clock tutorial.
 - Kept operational instructions that prevent scheduling mistakes, clarify notification permissions, or explain file-upload limitations.
 - Latest inspected `app/index.html` size: 42,722 bytes, down from approximately 306 KB before the JavaScript/CSS extraction and copy cleanup.
+
+
+## Cross-module call graph and shared contracts
+
+- **Authentication gate:** `auth-bootstrap.js` creates the Supabase client and resolves `studyOSAuthReady`. `account-state.js`, `first-run.js`, `profile.js`, `clock-settings.js`, and `sidebar.js` consume that promise. `account-state.js` resolves `studyOSAccountDataReady`; both app bootstrap and sidebar wait for it.
+- **Planner state writes:** planner forms, AI action application, Focus settings, and pending/history handlers call `saveState()`. It delegates to `studyOSPersistAccountState(state,userSettings)`; the persistence client writes the account cache synchronously and queues a debounced Supabase upsert.
+- **Planner rebuild:** deadline, availability, class, commitment, holiday, and AI action flows call `generatePlan()`; it reads shared state plus `StudyOSSchedulingCore`, writes the canonical plan, then delegates rendering to `renderGeneratedPlan()` and `renderPlanner()`.
+- **Availability gate:** `generatePlan()` calls `openAvailabilitySetup()` if required inputs are missing. The setup route uses `showSection("availability")`; `addStudyAvailability()` and `saveDailyStudyCapacity()` mutate the same canonical state and clear the confirmation signature.
+- **Pending work:** generated-plan rendering calls `window.renderPlannerHistory`; history actions use scheduling-core free-window functions, planner constraints, and Pomodoro work/break durations before calling `saveState()`.
+- **Focus/Pomodoro:** app bootstrap calls `syncFocus()` and `syncPomodoro()`. Focus break controls update Pomodoro's break preference; Pomodoro syncs the Focus display. Their countdown state machines remain independent.
+- **AI:** chat and deadline-estimate entry points call authenticated `/api/ai`; the server authenticates with `authenticate()`, rate-limits, calls Groq, then validates structured output with `validateAIResult()`. The client applies only allowlisted actions and calls `saveState()`/planner regeneration.
+- **Notifications:** setup calls `studyOSApiHeaders()`, `/api/config`, and `/api/subscribe`; reminder sync calls `/api/reminders`; scheduled delivery calls `/api/cron`. These paths share account identity but use server-side Redis storage rather than planner-state JSON.
+- **Account metadata:** profile and clock settings use Supabase Auth metadata via `studyOSSaveMetadata`; clock settings are additionally included in the account planner-state row so app bootstrap can hydrate them before rendering.
+
+## Public cross-module exports
+
+`studyOSAuthReady`, `studyOSAuthUser`, `studyOSAccountDataReady`, `studyOSAccountCacheKey`, `studyOSInitialState`, `studyOSInitialSettings`, `studyOSPersistAccountState`, `studyOSSaveAccountSettings`, `studyOSDefaultPlannerState`, `studyOSSaveMetadata`, `studyOSApiHeaders`, `studyOSCurrentState`, `loadStudyOSAccountSubjects`, `renderStudyOSAccount`, `openFocusSoundSetup`, `setStudyOSFocusAudioFile`, `renderPlannerHistory`, and `editDeadline` are deliberate browser-global integration points. Keep their names stable until all imports/callers are migrated to explicit modules.
+
+## Callback inventory counts
+
+The current static scan found DOM listener / programmatic click binding counts by module: account profile 2; AI client 10 total; app bootstrap 3; state/render 2; Focus engine 18; Pomodoro 4; routes 3; sidebar 1; clock search 4; clock settings 4; clock tutorial 8; first-run 1; settings modal 3; class schedule 24 total; commitments form 2 total; deadlines 1; planner generation 3; holidays 6; pending/history 1; sound setup 4; Spotify 1. Pure scheduling and API validation helpers have no DOM listeners. These counts are inventory aids, not proof that each callback has passed interaction testing.
