@@ -6,9 +6,12 @@
     ["ALL","all"],["English","english"],["Mathematics","mathematics"],["Science","science"],["SST","sst"],
     ["Chemistry","chemistry"],["Physics","physics"],["Biology","biology"],["History","history"],["Geography","geography"],["Hindi","hindi"],["Computer Science","computer-science"]
   ];
-  const savedSubjects=JSON.parse(localStorage.getItem("studyos-subjects")||"null");
-  const subjects=Array.isArray(savedSubjects)&&savedSubjects.length?savedSubjects:defaultSubjects;
-  let subjectList=[...subjects.map(x=>Array.isArray(x)?x:[String(x),String(x).toLowerCase()])];
+  let subjectList=defaultSubjects.slice();
+  function loadAccountSubjects(){
+    try{const saved=JSON.parse(localStorage.getItem((window.studyOSAccountCacheKey||"studyos-account-guest")+":subjects")||"null");if(Array.isArray(saved)&&saved.length)subjectList=saved.slice();}catch(_){}
+    renderSubjects();
+  }
+  window.loadStudyOSAccountSubjects=loadAccountSubjects;
   let selectedSubject="";
   let selectedWhere="inperson";
   let selectedRange="none";
@@ -111,7 +114,7 @@
   $("activitySubjectMenu").addEventListener("click",e=>{
     const b=e.target.closest("[data-subject]");
     if(b){selectedSubject=b.dataset.subject;$("activitySubject").value=selectedSubject;$("activitySubjectTrigger").textContent=b.textContent.trim();$("activitySubjectMenu").hidden=true;return}
-    if(e.target.closest("#addNewSubject")){const name=prompt("Subject name");if(name?.trim()){const n=name.trim();const value=n.toLowerCase().replace(/[^a-z0-9]+/g,"-");subjectList.push([n,value]);localStorage.setItem("studyos-subjects",JSON.stringify(subjectList));selectedSubject=value;$("activitySubject").value=value;$("activitySubjectTrigger").textContent=n;$("activitySubjectMenu").hidden=true;renderSubjects()}}
+    if(e.target.closest("#addNewSubject")){const name=prompt("Subject name");if(name?.trim()){const n=name.trim();const value=n.toLowerCase().replace(/[^a-z0-9]+/g,"-");subjectList.push([n,value]);localStorage.setItem((window.studyOSAccountCacheKey||"studyos-account-guest")+":subjects",JSON.stringify(subjectList));selectedSubject=value;$("activitySubject").value=value;$("activitySubjectTrigger").textContent=n;$("activitySubjectMenu").hidden=true;renderSubjects()}}
   });
   document.addEventListener("click",e=>{if(!e.target.closest(".subject-picker"))$("activitySubjectMenu")?.setAttribute("hidden","")});
   $("openAddClass")?.addEventListener("click",openModal);$("closeClassSchedule")?.addEventListener("click",closeModal);$("cancelClassSchedule")?.addEventListener("click",closeModal);
