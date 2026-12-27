@@ -52,6 +52,8 @@ test("validates updates, removals, availability and calendar rules", () => {
 test("validates activities, recurring commitments and vacation ranges", () => {
   assert.equal(cleanAction({type:"add_activity",title:"Tuition",date:"2027-01-03",start:"16:00",end:"17:30",scope:"tuition"}).type,"add_activity");
   assert.equal(cleanAction({type:"add_extra",title:"Robotics",day:6,start:"10:00",end:"12:00",scope:"robotics"}).type,"add_extra");
+  assert.deepEqual(cleanAction({type:"add_extra",title:"Robotics",day:6,start:"10:00",end:"12:00",from:"2027-01-01",to:"2027-03-31"}),{type:"add_extra",title:"Robotics",scope:"other",day:6,start:"10:00",end:"12:00",note:"",from:"2027-01-01",to:"2027-03-31"});
+  assert.equal(cleanAction({type:"add_extra",title:"Robotics",day:6,start:"10:00",end:"12:00",from:"2027-03-31",to:"2027-01-01"}),null);
   assert.equal(cleanAction({type:"set_vacation",start:"2027-01-01",end:"2027-01-04"}).type,"set_vacation");
   assert.equal(cleanAction({type:"set_vacation",start:"2027-01-05",end:"2027-01-04"}),null);
 });
