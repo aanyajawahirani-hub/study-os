@@ -1641,7 +1641,7 @@ document.body.dataset.section="today";document.body.dataset.page="today";
     if(typeof showSection==="function")showSection("today");
     if(typeof updateClockAndGreeting==="function")updateClockAndGreeting();
     if(typeof renderToday==="function")renderToday();
-$("notify")?.addEventListener("click",()=>enableStudyOSNotifications($("notify")));
+
 })();
 </script>
 </div><div class="modal notification-onboard" id="notificationModal">
@@ -1650,7 +1650,8 @@ $("notify")?.addEventListener("click",()=>enableStudyOSNotifications($("notify")
     <h2>Let StudyOS keep time for you.</h2>
     <p>Notifications can remind you when a study block is due, when a focus session ends, and when your scheduled reminders fire.</p>
     <div class="notification-preview"><span>STUDYOS</span><b>Study block coming up</b><small>Your next planned block is ready.</small></div>
-    <div class="schedule-note">Your browser will ask for notification permission only after you press the button. Browsers require that permission request to come from a user action.</div>\n    <p class="notification-status" id="notificationStatus" role="status" aria-live="polite"></p>
+    <div class="schedule-note">Your browser will ask for notification permission only after you press the button. Browsers require that permission request to come from a user action.</div>
+    <p class="notification-status" id="notificationStatus" role="status" aria-live="polite"></p>
     <div class="notification-actions"><button class="dark-btn" id="notificationEnable" type="button">ENABLE NOTIFICATIONS</button><button class="btn" id="notificationSkip" type="button">NOT NOW</button></div>
   </div>
 </div><div class="modal" id="classScheduleModal" aria-hidden="true">
