@@ -4,6 +4,7 @@
   settingsKey=window.studyOSAccountCacheKey+":settings";
   userSettings=window.studyOSInitialSettings||null;
   hydratePlannerState(window.studyOSInitialState);
+  window.loadStudyOSAccountSubjects?.();
   if(window.studyOSNeedsInitialSync)saveState();
   updateClockAndGreeting();
   if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js");
