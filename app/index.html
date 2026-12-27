@@ -1596,12 +1596,14 @@ async function enableStudyOSNotifications(button){
       button.textContent=permission==="denied"?"NOTIFICATIONS BLOCKED":"NOTIFICATIONS OFF";
       return;
     }
+    if(!("serviceWorker" in navigator))throw new Error("Service workers are not supported in this browser.");
     if("serviceWorker" in navigator){
       const reg=await navigator.serviceWorker.register("/sw.js");
       await navigator.serviceWorker.ready;
       try{
         const response=await fetch("/api/config",{cache:"no-store"});
         const config=response.ok?await response.json():{};
+        if(!config.publicKey)throw new Error("Push delivery is not configured.");
         if(config.publicKey){
           const key=config.publicKey;
           const pad="=".repeat((4-key.length%4)%4);
@@ -1636,9 +1638,8 @@ document.body.dataset.section="today";document.body.dataset.page="today";
     if(typeof showSection==="function")showSection("today");
     if(typeof updateClockAndGreeting==="function")updateClockAndGreeting();
     if(typeof renderToday==="function")renderToday();
-})();
-
 $("notify")?.addEventListener("click",()=>enableStudyOSNotifications($("notify")));
+})();
 </script>
 </div><div class="modal notification-onboard" id="notificationModal">
   <div class="focuscard setup-card">
