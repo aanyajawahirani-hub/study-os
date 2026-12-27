@@ -151,12 +151,13 @@ function plannerConstraintSummary(){
  }).join("\n")||"None recorded";
  const exceptions=(state.vacations||[]).map(item=>(item.start||"date missing")+" to "+(item.end||item.start||"date missing")).join("\n")||"None recorded";
  const exams=(state.exams||[]).map(item=>(item.subject||"Exam")+" · "+(item.date||"date missing")).join("\n")||"None recorded";
- const signature=JSON.stringify({availability:state.availability,activities:state.activities,extras:state.extras,vacations:state.vacations,exams:state.exams,calendarRules:state.calendarRules,dailyStudyLimitMinutes:state.dailyStudyLimitMinutes});
- return {signature,message:"Before I schedule, confirm these constraints:\n\nStudy windows:\n"+windows+"\n\nSchool, tuition and class commitments:\n"+classes+"\n\nOther commitments:\n"+other+"\n\nUnavailable dates / holidays:\n"+exceptions+"\n\nExams:\n"+exams+"\n\nSunday blocked: "+(state.calendarRules?.sundayBlocked?"Yes":"No")+"\nMaximum daily study capacity: "+state.dailyStudyLimitMinutes+" minutes\n\nCancel to edit anything missing or incorrect."};
+ const timezone=userSettings?.timezone||"Asia/Kolkata";
+ const signature=JSON.stringify({availability:state.availability,activities:state.activities,extras:state.extras,vacations:state.vacations,exams:state.exams,calendarRules:state.calendarRules,dailyStudyLimitMinutes:state.dailyStudyLimitMinutes,timezone});
+ return {signature,message:"Before I schedule, confirm these constraints:\n\nStudy windows:\n"+windows+"\n\nSchool, tuition and class commitments:\n"+classes+"\n\nOther commitments:\n"+other+"\n\nUnavailable dates / holidays:\n"+exceptions+"\n\nExams:\n"+exams+"\n\nSunday blocked: "+(state.calendarRules?.sundayBlocked?"Yes":"No")+"\nMaximum daily study capacity: "+state.dailyStudyLimitMinutes+" minutes\nAccount timezone: "+timezone+"\n\nCancel to edit anything missing or incorrect."};
 }
 function generatePlan(){
-  if(!(state.availability||[]).length){openAvailabilitySetup("Add at least one genuine study window before building a plan. StudyOS will not assume a 06:00–23:00 free-time window.");return {ok:false,reason:"missing-availability"};}
-  if(!Number.isInteger(state.dailyStudyLimitMinutes)||state.dailyStudyLimitMinutes<15){openAvailabilitySetup("Set your maximum total study time per day before building a plan.");return {ok:false,reason:"missing-daily-capacity"};}
+  if(!(state.availability||[]).length){openAvailabilitySetup("Before scheduling, add your genuine study windows and daily capacity. Also record school, tuition and class timings, recurring weekly commitments, and one-off commitments in their planner sections. If a category does not apply, leave it empty. StudyOS will not assume free time.");return {ok:false,reason:"missing-availability"};}
+  if(!Number.isInteger(state.dailyStudyLimitMinutes)||state.dailyStudyLimitMinutes<15){openAvailabilitySetup("Set your maximum total study time per day. Also review school, tuition and class timings, recurring weekly commitments, and one-off commitments before building the plan.");return {ok:false,reason:"missing-daily-capacity"};}
   const setup=plannerConstraintSummary();
   if(state.plannerConfirmedSignature!==setup.signature){if(!confirm(setup.message))return {ok:false,reason:"constraints-not-confirmed"};state.plannerConfirmedSignature=setup.signature;saveState();}
   const missingTime=(state.deadlines||[]).filter(item=>item.due&&!estimateDeadlineMinutes(item));
