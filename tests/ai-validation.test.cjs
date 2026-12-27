@@ -5,6 +5,7 @@ const { cleanAction, validateAIResult } = require("../api/_lib/ai-validation.js"
 test("accepts a valid deadline action and strips unapproved properties", () => {
   const result=cleanAction({type:"add_deadline",subject:"Math",title:"Practice",due:"2027-01-10",minutes:90,priority:"high",admin:true});
   assert.deepEqual(result,{type:"add_deadline",subject:"Math",title:"Practice",due:"2027-01-10",minutes:90,priority:"high"});
+  assert.equal(cleanAction({type:"add_deadline",subject:"Math",title:"Unestimated task",due:"2027-01-10"}).minutes,null);
 });
 
 test("rejects impossible dates and invalid time windows", () => {
