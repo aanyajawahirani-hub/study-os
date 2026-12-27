@@ -5,37 +5,6 @@
   const saveSetup=$("saveSetup");
   if(saveSetup)saveSetup.type="button";
 
-  function workloadMinutes(){
-    const n=Number($("deadlineMinutes")?.value);
-    if(!Number.isFinite(n)||n<=0)return 0;
-    return $("deadlineUnit")?.value==="hours"?Math.round(n*60):Math.round(n);
-  }
-  window.editDeadline=function(i){
-    const x=state.deadlines?.[i];if(!x)return;
-    $("deadlineSubject").value=x.subject||"";
-    $("deadlineTitle").value=x.title||"";
-    $("deadlineDate").value=x.due||"";
-    if($("deadlineTime"))$("deadlineTime").value=x.dueTime||"";
-    const m=Number(x.minutes)||0;
-    if($("deadlineUnit"))$("deadlineUnit").value=m>=60&&m%60===0?"hours":"minutes";
-    if($("deadlineMinutes"))$("deadlineMinutes").value=m>=60&&m%60===0?m/60:m;
-    if($("deadlinePriority"))$("deadlinePriority").value=x.priority||"medium";
-    const add=$("addDeadline");if(add){add.dataset.editIndex=String(i);add.textContent="SAVE DEADLINE CHANGES"}
-    $("deadlineSubject")?.focus();
-  };
-  const addDeadline=$("addDeadline");
-  if(addDeadline)addDeadline.onclick=function(){
-    const subject=$("deadlineSubject")?.value.trim(),title=$("deadlineTitle")?.value.trim(),due=$("deadlineDate")?.value;
-    const minutes=workloadMinutes(),dueTime=$("deadlineTime")?.value||"",priority=$("deadlinePriority")?.value||"medium";
-    if(!subject||!title||!due||minutes<15){alert("Add the subject, deadline date, and a time required of at least 15 minutes.");return}
-    const item={subject,title,due,dueTime,minutes,priority};
-    const idx=addDeadline.dataset.editIndex;
-    if(idx!==undefined){state.deadlines[Number(idx)]=item;delete addDeadline.dataset.editIndex;addDeadline.textContent="ADD DEADLINE"}else state.deadlines.push(item);
-    ["deadlineSubject","deadlineTitle","deadlineDate","deadlineTime","deadlineMinutes"].forEach(id=>{if($(id))$(id).value=""});
-    if($("deadlineUnit"))$("deadlineUnit").value="minutes";
-    saveState();generatePlan();renderPlanner();
-  };
-
   function bindHoliday(modeId,startId,endId,scope){
     const mode=$(modeId),start=$(startId),end=$(endId);if(!mode||!start||!end)return ()=>{};
     function sync(){const single=mode.value==="single";end.hidden=single;end.classList.toggle("is-single",single);end.required=!single}
