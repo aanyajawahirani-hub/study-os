@@ -1,7 +1,6 @@
 
 (function(){
   const $a=id=>document.getElementById(id);
-  const fields=["accountFirstName","accountLastName","accountSchool","accountGrade","accountBoard","accountSubjects"];
   function profileFromUser(user){
     const meta=user?.user_metadata||user||{};
     const full=String(meta.full_name||meta.name||[meta.firstName,meta.lastName].filter(Boolean).join(" ")||"").trim();
