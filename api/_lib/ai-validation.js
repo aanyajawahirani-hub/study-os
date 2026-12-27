@@ -18,8 +18,8 @@ function cleanAction(a) {
   if (!a || typeof a !== "object" || Array.isArray(a) || typeof a.type !== "string") return null;
   switch (a.type) {
     case "add_deadline": {
-      const subject=text(a.subject,80), title=text(a.title,120), due=date(a.due), minutes=number(a.minutes,1,2000,true);
-      if (!subject || !title || !due || minutes === null) return null;
+      const subject=text(a.subject,80), title=text(a.title,120), due=date(a.due), minutes=a.minutes===undefined||a.minutes===null?null:number(a.minutes,1,2000,true);
+      if (!subject || !title || !due || (a.minutes!==undefined&&a.minutes!==null&&minutes===null)) return null;
       return {type:a.type,subject,title,due,minutes,priority:PRIORITIES.has(a.priority)?a.priority:"medium"};
     }
     case "update_deadline": {
@@ -28,7 +28,7 @@ function cleanAction(a) {
       if(a.subject!==undefined){out.subject=text(a.subject,80);if(!out.subject)return null;}
       if(a.title!==undefined){out.title=text(a.title,120);if(!out.title)return null;}
       if(a.due!==undefined){out.due=date(a.due);if(!out.due)return null;}
-      if(a.minutes!==undefined){out.minutes=number(a.minutes,1,2000,true);if(out.minutes===null)return null;}
+      if(a.minutes!==undefined){out.minutes=a.minutes===null?null:number(a.minutes,1,2000,true);if(a.minutes!==null&&out.minutes===null)return null;}
       if(a.priority!==undefined){if(!PRIORITIES.has(a.priority))return null;out.priority=a.priority;}
       return out;
     }
