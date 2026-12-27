@@ -1567,6 +1567,14 @@ function openAuth(){location.replace("/auth/")}
 function requireAuth(){return !!authUser}
 $("notificationSkip")?.addEventListener("click",()=>{$("notificationModal").classList.remove("open")});
 
+async function studyOSApiHeaders(){
+  const client=window.studyOSSupabase;
+  if(!client)throw new Error("Please sign in again.");
+  const {data,error}=await client.auth.getSession();
+  const token=data?.session?.access_token;
+  if(error||!token)throw new Error("Your session has expired. Please sign in again.");
+  return {Authorization:"Bearer "+token};
+}
 async function enableStudyOSNotifications(button){
   if(!button)return;
   const original=button.textContent;
@@ -1599,7 +1607,9 @@ async function enableStudyOSNotifications(button){
           const raw=atob((key+pad).replace(/-/g,"+").replace(/_/g,"/"));
           let sub=await reg.pushManager.getSubscription();
           if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(raw,ch=>ch.charCodeAt(0))});
-          await fetch("/api/subscribe",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({subscription:sub})});
+          const authHeaders=await studyOSApiHeaders();
+          const saved=await fetch("/api/subscribe",{method:"POST",headers:{...authHeaders,"content-type":"application/json"},body:JSON.stringify({subscription:sub})});
+          if(!saved.ok)throw new Error("Push subscription could not be saved.");
         }
       }catch(pushError){console.warn("StudyOS push setup failed:",pushError);}
     }
@@ -1627,48 +1637,7 @@ document.body.dataset.section="today";document.body.dataset.page="today";
     if(typeof renderToday==="function")renderToday();
 })();
 
-(function(){
-  const notify=document.getElementById("notify");
-  if(notify){
-    notify.onclick=async function(e){
-      e.preventDefault();
-      notify.disabled=true;
-      try{
-        if(!("Notification"in window)){
-          notify.textContent="NOTIFICATIONS UNSUPPORTED";
-          return;
-        }
-        const permission=await Notification.requestPermission();
-        if(permission!=="granted"){
-          notify.textContent=permission==="denied"?"NOTIFICATIONS BLOCKED":"NOTIFICATIONS OFF";
-          return;
-        }
-        notify.classList.add("on");
-        notify.textContent="NOTIFICATIONS ON";
-        if("serviceWorker"in navigator){
-          const reg=await navigator.serviceWorker.register("/sw.js");
-          try{
-            const response=await fetch("/api/config");
-            const config=await response.json();
-            if(config.publicKey){
-              const key=config.publicKey;
-              const pad="=".repeat((4-key.length%4)%4);
-              const raw=atob((key+pad).replace(/-/g,"+").replace(/_/g,"/"));
-              let sub=await reg.pushManager.getSubscription();
-              if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(raw,ch=>ch.charCodeAt(0))});
-              await fetch("/api/subscribe",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({subscription:sub})});
-            }
-          }catch(err){}
-        }
-        new Notification("StudyOS notifications enabled",{body:"Your study reminders can now notify you."});
-      }catch(err){
-        notify.textContent="TRY AGAIN";
-      }finally{
-        notify.disabled=false;
-      }
-    };
-  }
-})();
+$("notify")?.addEventListener("click",()=>enableStudyOSNotifications($("notify")));;
 </script>
 </div><div class="modal notification-onboard" id="notificationModal">
   <div class="focuscard setup-card">
@@ -2061,7 +2030,7 @@ $("generatePlan").onclick=generatePlan;
 
 function renderReminderSection(){const target=$("reminderSectionSlots");target.innerHTML=times.length?times.map((t,i)=>'<label class="slot"><input type="time" value="'+t+'" onchange="saveTime('+i+',this.value)"><span>Reminder '+(i+1)+'</span></label>').join(""):'<div class="insight">No reminder slots yet.</div>'}
 function saveTime(i,v){times[i]=v;state.times=times;saveState();syncReminders()}
-async function syncReminders(){try{await fetch("/api/reminders",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({times,labels:state.plan.map(x=>x.subject+" · "+x.task)})})}catch(e){}}
+async function syncReminders(){try{const authHeaders=await studyOSApiHeaders();await fetch("/api/reminders",{method:"POST",headers:{...authHeaders,"content-type":"application/json"},body:JSON.stringify({times,labels:state.plan.map(x=>x.subject+" · "+x.task),timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||"Asia/Kolkata"})})}catch(e){console.warn("StudyOS reminders could not be synced:",e)}}
 function renderProgress(){const el=$("progressStats"),sessions=Number(localStorage.getItem("studyos-focus-count")||0);el.innerHTML='<div class="insight"><b>'+state.done.length+'</b><br>blocks completed</div><div class="insight"><b>'+sessions+'</b><br>focus sessions</div><div class="insight"><b>'+times.length+'</b><br>reminder slots</div>'}
 const PLANNER_PAGE_MAP={plan:null,ai:null,deadlines:"deadlines",availability:"availability",activities:"activities",extras:"extras",exams:"exams",exceptions:"exceptions"};
 function showSection(name){
@@ -2093,8 +2062,7 @@ document.querySelectorAll("[data-section]").forEach(b=>b.addEventListener("click
 document.getElementById("contentMenuToggle")?.addEventListener("click",()=>document.body.classList.remove("sidebar-collapsed"));
 
 
-async function enable(){if(!("Notification"in window))return alert("Notifications are not supported here.");const p=await Notification.requestPermission();if(p==="granted"){notifyBtn.classList.add("on");notifyBtn.textContent="NOTIFICATIONS ON";const reg=await navigator.serviceWorker.ready;try{const c=await fetch("/api/config");const j=await c.json();if(j.publicKey){const key=j.publicKey;const pad="=".repeat((4-key.length%4)%4),raw=atob((key+pad).replace(/-/g,"+").replace(/_/g,"/"));const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(raw,ch=>ch.charCodeAt(0))});await fetch("/api/subscribe",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({subscription:sub})})}else reg.showNotification("StudyOS notifications enabled",{body:"Server push still needs its Vercel keys."})}catch(e){reg.showNotification("StudyOS notifications enabled",{body:"Your browser permission is on."})}}}
-if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js");notifyBtn?.addEventListener("click",enable);
+if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js");
 
 function openSetup(){
   const modal=$("setupModal"),countryEl=$("setupCountry"),timezoneEl=$("setupTimezone"),formatEl=$("setupDateFormat");
