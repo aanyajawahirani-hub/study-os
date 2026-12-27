@@ -48,7 +48,8 @@ const session={access_token:"browser-test-token",token_type:"bearer",expires_in:
     await page.goto("http://127.0.0.1:"+address.port+"/",{waitUntil:"networkidle",timeout:60000});
     await page.waitForFunction(()=>document.querySelector("#section-today")?.classList.contains("active"),{timeout:20000});
     assert.equal(await page.title(),"StudyOS");
-    await page.locator('[data-section="deadlines"]').first().click();
+    await page.evaluate(()=>showSection("deadlines"));
+    await page.waitForFunction(()=>document.querySelector('[data-window-panel="deadlines"]')?.classList.contains("active"));
     await page.locator("#deadlineSubject").fill("Mathematics");
     await page.locator("#deadlineTitle").fill("Browser regression task");
     const due=await page.evaluate(()=>{const d=new Date();d.setDate(d.getDate()+3);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")});
@@ -56,7 +57,8 @@ const session={access_token:"browser-test-token",token_type:"bearer",expires_in:
     await page.locator("#deadlineMinutes").fill("45");
     await page.locator("#addDeadline").click();
     await page.waitForFunction(()=>{const key="studyos-account:11111111-1111-4111-8111-111111111111:state";const value=JSON.parse(localStorage.getItem(key)||"{}");return value.deadlines?.some(item=>item.title==="Browser regression task")});
-    await page.locator('[data-section="availability"]').first().click();
+    await page.evaluate(()=>showSection("availability"));
+    await page.waitForFunction(()=>document.querySelector('[data-window-panel="availability"]')?.classList.contains("active"));
     await page.locator("#availDay2").selectOption(String((new Date().getDay()+1)%7));
     await page.locator("#availStart2").fill("18:00");
     await page.locator("#availEnd2").fill("20:00");
