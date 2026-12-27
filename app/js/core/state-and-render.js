@@ -63,7 +63,7 @@ state.availability=Array.isArray(state.availability)?state.availability:[];
 state.activities=Array.isArray(state.activities)?state.activities:[];
 state.activities=state.activities.map(x=>({...x,from:x.from||x.date||"",to:x.to||x.date||"",mode:x.mode||"exact",hours:Number(x.hours)||0,day:x.day!==undefined?Number(x.day):new Date((x.date||todayKey())+"T12:00:00").getDay()}));
 state.extras=Array.isArray(state.extras)?state.extras:[];
-state.extras=state.extras.map(x=>({...x,from:x.from||"",to:x.to||"",mode:x.mode||"exact",hours:Number(x.hours)||0}));
+state.extras=state.extras.map(x=>({...x,from:x.from||x.date||todayKey(),to:x.to||x.date||"9999-12-31",mode:x.mode||"exact",hours:Number(x.hours)||0}));
 state.vacations=Array.isArray(state.vacations)?state.vacations:[];
 state.calendarRules=state.calendarRules||{sundayBlocked:false};
 state.dailyStudyLimitMinutes=Number.isInteger(state.dailyStudyLimitMinutes)&&state.dailyStudyLimitMinutes>=15&&state.dailyStudyLimitMinutes<=720?state.dailyStudyLimitMinutes:null;
