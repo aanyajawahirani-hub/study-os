@@ -4,7 +4,7 @@
   if(root)root.StudyOSSchedulingCore=api;
 })(typeof window!=="undefined"?window:globalThis,function(){
   function parseDate(dateString){
-    if(typeof dateString!=="string"||!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateString))throw new TypeError("A valid ISO date is required.");
+    if(typeof dateString!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(dateString))throw new TypeError("A valid ISO date is required.");
     const [year,month,day]=dateString.split("-").map(Number);
     const date=new Date(Date.UTC(year,month-1,day,12));
     if(date.getUTCFullYear()!==year||date.getUTCMonth()!==month-1||date.getUTCDate()!==day)throw new TypeError("A valid ISO date is required.");
