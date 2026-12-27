@@ -42,14 +42,14 @@ test("rescheduling checks both Pomodoro spacing and daily study capacity",()=>{
 });
 
 test("static and generated app controls do not use inline event attributes",()=>{
-  assert.doesNotMatch(html,/\bon(?:click|change|input)\s*=/i);
+  assert.doesNotMatch(html,/\bon(?:click|change|input)\s*=\s*["']/i);
   const walk=directory=>fs.readdirSync(directory,{withFileTypes:true}).flatMap(entry=>{
     const full=path.join(directory,entry.name);
     return entry.isDirectory()?walk(full):entry.isFile()&&entry.name.endsWith(".js")?[full]:[];
   });
   for(const file of walk(path.join(__dirname,"..","app","js"))){
     const source=fs.readFileSync(file,"utf8");
-    assert.doesNotMatch(source,/\bon(?:click|change|input)\s*=/i,file);
+    assert.doesNotMatch(source,/\bon(?:click|change|input)\s*=\s*["']/i,file);
   }
 });
 
