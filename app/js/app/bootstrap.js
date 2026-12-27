@@ -1,4 +1,11 @@
-(function(){
+(async function(){
+  const accountData=await window.studyOSAccountDataReady;
+  if(!accountData)throw new Error("StudyOS account data did not initialize.");
+  settingsKey=window.studyOSAccountCacheKey+":settings";
+  userSettings=window.studyOSInitialSettings||null;
+  hydratePlannerState(window.studyOSInitialState);
+  if(window.studyOSNeedsInitialSync)saveState();
+  updateClockAndGreeting();
   if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js");
   document.body.dataset.section="today";document.body.dataset.page="today";
   $("sundayBlocked").checked=!!state.calendarRules.sundayBlocked;
