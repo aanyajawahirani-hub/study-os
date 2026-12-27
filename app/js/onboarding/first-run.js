@@ -27,11 +27,10 @@
       if(accountSettings&&accountSettings.timezone&&accountSettings.dateFormat){
         userSettings=accountSettings;
         window.studyOSInitialSettings=accountSettings;
-        localStorage.setItem(settingsKey,JSON.stringify(accountSettings));
         window.studyOSSaveAccountSettings?.(accountSettings);
       }else if(isNewAccount){
         userSettings=null;
-        localStorage.removeItem(settingsKey);
+        window.studyOSInitialSettings=window.studyOSInitialSettings||{};
       }
       if(typeof updateClockAndGreeting==="function")updateClockAndGreeting();
       if(!isNewAccount)return;
