@@ -117,7 +117,8 @@ function updateCookingExperience(){
   const requiredMinutes=state.deadlines.reduce((s,x)=>s+estimateDeadlineMinutes(x),0)+buildExamTasks().reduce((s,x)=>s+Number(x.minutes||0),0);
   const complete=requiredMinutes>0&&allocatedMinutes>=requiredMinutes&&state.plan.length>0;
   let stage="cooked",label="01 / COOKED",message="The oven is cold. Give StudyOS something to work with and we'll start turning the chaos into a run.",button="START WITH DEADLINES",next="01 / INPUT",core="COOKED",detail="NO INPUTS YET";
-  if(workCount>0&&!upcomingBlocks.length){stage="locked";label="03 / READY TO PLAN";message=state.availability.length&&Number.isInteger(state.dailyStudyLimitMinutes)?"Your study windows and daily capacity are saved. Add any missing commitments, review the constraints, then build the run.":"Before planning, add your actual study windows and maximum daily study capacity. Record school, tuition, recurring classes and one-off commitments so the schedule does not guess.";button="BUILD THE RUN";next="03 / BUILD";core="READY TO PLAN";detail=state.availability.length?(state.availability.length+" STUDY WINDOWS"):"STUDY WINDOWS REQUIRED";}
+  if(workCount>0&&!upcomingBlocks.length&&complete){stage="cooked";label="05 / WORK COVERED";message="Your saved workload is covered by completed sessions. Review your history or add new work when needed.";button="REVIEW COMPLETED WORK";next="05 / REVIEW";core="COMPLETE";detail=completedMinutes+" MIN COMPLETED";}
+  else if(workCount>0&&!upcomingBlocks.length){stage="locked";label="03 / READY TO PLAN";message=state.availability.length&&Number.isInteger(state.dailyStudyLimitMinutes)?"Your study windows and daily capacity are saved. Add any missing commitments, review the constraints, then build the run.":"Before planning, add your actual study windows and maximum daily study capacity. Record school, tuition, recurring classes and one-off commitments so the schedule does not guess.";button="BUILD THE RUN";next="03 / BUILD";core="READY TO PLAN";detail=state.availability.length?(state.availability.length+" STUDY WINDOWS"):"STUDY WINDOWS REQUIRED";}
   else if(upcomingBlocks.length){stage="cooking";label="04 / COOKING";message=complete?"Absolutely cooking. Every required minute is covered by completed and upcoming sessions.":"We're cooking. The run is built from the time you actually gave me."+ (requiredMinutes>allocatedMinutes?" Some work still needs more hours.":"");button="OPEN THE RUN";next="04 / RUN";core="COOKING";detail=upcomingBlocks.length+" UPCOMING BLOCKS BUILT";}
   const meter=Math.min(100,Math.round((allocatedMinutes/Math.max(requiredMinutes||1,1))*100));
   hero.dataset.state=stage;
@@ -130,7 +131,7 @@ function updateCookingExperience(){
   $("cookingAvailabilityCount").textContent=state.availability.length?String(state.availability.length).padStart(2,"0"):"AUTO";
   const primary=$("cookingPrimaryAction");
   if(primary)primary.onclick=()=>{
-    if(stage==="cooked"){showSection("deadlines");return}
+    if(stage==="cooked"){showSection(complete?"plan":"deadlines");return}
     if(stage==="locked"){
       const result=generatePlan();
       if(result?.ok)showSection("plan");
