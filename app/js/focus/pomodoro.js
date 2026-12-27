@@ -6,6 +6,7 @@ function syncPomodoro(){
   const progress=$("pomoProgress");if(progress)progress.style.width=Math.max(0,Math.min(100,(1-pomo.seconds/((pomo.onBreak?pomo.break:pomo.work)*60))*100))+"%";
   const status=$("pomoStatus");if(status)status.textContent=pomo.running?(pomo.onBreak?"BREAK IN PROGRESS":"FOCUS IN PROGRESS"):"READY. START WHEN YOU MEAN IT.";
   document.querySelectorAll("[data-pomo]").forEach(button=>button.classList.toggle("active",String(button.dataset.pomo)===String(pomo.mode)));
+  window.syncFocus?.();
 }
 function setPomoMode(mode){
   if(pomo.running)pausePomodoro();
