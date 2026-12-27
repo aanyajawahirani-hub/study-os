@@ -3585,7 +3585,7 @@ aside#appSidebar .streak b{color:var(--sidebar-text)!important}
     const completed=(state.plan||[]).filter(x=>x.date<today&&state.done.includes(x.id)).sort((a,b)=>b.date.localeCompare(a.date)||a.start.localeCompare(b.start));
     const pl=$("pendingPlanList"),pc=$("pendingPlanCount");
     if(pc)pc.textContent=old.length+" unfinished block"+(old.length===1?"":"s");
-    if(pl)pl.innerHTML=old.length?old.map(x=>'<div class="plan-status-row"><div class="plan-status-main"><b>'+esc(x.subject)+' · '+esc(x.task)+'</b><small>Originally planned '+new Date(x.date+"T12:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})+' · '+esc(x.start)+' · '+Number(x.duration||0)+' min · Pending</small></div><div class="plan-status-actions"><input type="date" min="'+today+'" value="'+today+'" aria-label="Choose a new date for '+esc(x.task)+'" data-pending-date="'+esc(x.id)+'"><button type="button" data-reschedule-plan="'+esc(x.id)+'">RESCHEDULE</button></div></div>').join(""):'<div class="plan-status-empty">Nothing pending from previous days. Unfinished work will appear here without being silently moved.</div>';
+    if(pl)pl.innerHTML=old.length?old.map(x=>'<div class="plan-status-row"><div class="plan-status-main"><b>'+esc(x.subject)+' · '+esc(x.task)+'</b><small>Originally planned '+new Date(x.date+"T12:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})+' · '+esc(x.start)+' · '+Number(x.duration||0)+' min · Pending</small></div><div class="plan-status-actions"><span data-reschedule-question="'+esc(x.id)+'">Would you like to reschedule it?</span><button type="button" data-open-reschedule="'+esc(x.id)+'">YES</button><button type="button" data-keep-pending="'+esc(x.id)+'">NOT NOW</button><div data-reschedule-controls="'+esc(x.id)+'" hidden><input type="date" min="'+today+'" value="'+today+'" aria-label="Choose a new date for '+esc(x.task)+'" data-pending-date="'+esc(x.id)+'"><button type="button" data-reschedule-plan="'+esc(x.id)+'">CONFIRM DATE</button></div></div></div>').join(""):'<div class="plan-status-empty">Nothing pending from previous days. Unfinished work will appear here without being silently moved.</div>';
     const hl=$("planHistoryList"),hc=$("planHistoryCount");
     if(hc)hc.textContent=completed.length+" completed block"+(completed.length===1?"":"s");
     if(hl)hl.innerHTML=completed.length?completed.map(x=>'<div class="plan-status-row"><div class="plan-status-main"><b>'+esc(x.subject)+' · '+esc(x.task)+'</b><small>'+new Date(x.date+"T12:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})+' · '+esc(x.start)+' · '+Number(x.duration||0)+' min · Completed</small></div></div>').join(""):'<div class="plan-status-empty">Completed blocks from previous days will be kept here.</div>';
@@ -3593,6 +3593,28 @@ aside#appSidebar .streak b{color:var(--sidebar-text)!important}
     if(summary)summary.textContent=active.length?active.length+" active blocks · "+old.length+" pending":"No active blocks · "+old.length+" pending";
   };
   document.addEventListener("click",function(e){
+    const open=e.target.closest("[data-open-reschedule]");
+    if(open){
+      const id=open.dataset.openReschedule;
+      const controls=document.querySelector('[data-reschedule-controls="'+CSS.escape(id)+'"]');
+      const question=document.querySelector('[data-reschedule-question="'+CSS.escape(id)+'"]');
+      const keep=document.querySelector('[data-keep-pending="'+CSS.escape(id)+'"]');
+      if(controls)controls.hidden=false;
+      if(question)question.textContent="Choose a new date:";
+      open.hidden=true;
+      if(keep)keep.hidden=true;
+      return;
+    }
+    const keep=e.target.closest("[data-keep-pending]");
+    if(keep){
+      const id=keep.dataset.keepPending;
+      const question=document.querySelector('[data-reschedule-question="'+CSS.escape(id)+'"]');
+      if(question)question.textContent="Kept pending. You can reschedule it later.";
+      keep.hidden=true;
+      const yes=document.querySelector('[data-open-reschedule="'+CSS.escape(id)+'"]');
+      if(yes)yes.hidden=true;
+      return;
+    }
     const b=e.target.closest("[data-reschedule-plan]");
     if(!b)return;
     const id=b.dataset.reschedulePlan;
