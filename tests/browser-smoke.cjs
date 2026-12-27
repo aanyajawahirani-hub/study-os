@@ -4,7 +4,8 @@ const path=require("node:path");
 const assert=require("node:assert/strict");
 const {chromium}=require("playwright");
 
-const root=path.join(__dirname,"..","app");
+const repoRoot=path.join(__dirname,"..");
+const root=path.join(repoRoot,"app");
 const mime={".html":"text/html",".js":"text/javascript",".css":"text/css",".svg":"image/svg+xml",".json":"application/json",".webmanifest":"application/manifest+json"};
 const user={id:"11111111-1111-4111-8111-111111111111",aud:"authenticated",role:"authenticated",email:"browser-test@example.invalid",app_metadata:{provider:"google",providers:["google"]},user_metadata:{full_name:"Browser Test",studyos_settings:{country:"India",timezone:"Asia/Kolkata",dateFormat:"DD/MM/YYYY"},studyos_onboarding_v1:{clock_completed:true,notification_prompt_completed:true}},created_at:"2026-10-20T00:00:00.000Z"};
 const session={access_token:"browser-test-token",token_type:"bearer",expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,refresh_token:"browser-test-refresh",user};
@@ -26,7 +27,7 @@ const session={access_token:"browser-test-token",token_type:"bearer",expires_in:
   const browser=await chromium.launch({headless:true});
   const page=await browser.newPage();
   const errors=[],writes=[];
-  page.on("pageerror",error=>errors.push(error.message));
+  page.on("pageerror",error=>errors.push(error.stack||error.message));
   await page.addInitScript(({session})=>{
     localStorage.setItem("sb-oepeyvbtbjpvkmvsdxbw-auth-token",JSON.stringify(session));
   },{session});
@@ -55,6 +56,7 @@ const session={access_token:"browser-test-token",token_type:"bearer",expires_in:
     assert.ok(cssLoaded);
     await page.waitForTimeout(700);
     assert.ok(writes.some(write=>write.url.includes("studyos_user_state")),"account state should be synchronized");
+    if(errors.length)console.error("BROWSER_ERRORS",JSON.stringify(errors,null,2));
     assert.deepEqual(errors,[],"browser runtime should have no uncaught exceptions");
     console.log(JSON.stringify({ok:true,nav:["today","plan","focus"],accountWrites:writes.length,bodyFont:cssLoaded,pageErrors:errors},null,2));
   }finally{
