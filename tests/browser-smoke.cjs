@@ -13,9 +13,10 @@ const session={access_token:"browser-test-token",token_type:"bearer",expires_in:
 (async()=>{
   const server=http.createServer((req,res)=>{
     const pathname=new URL(req.url,"http://127.0.0.1").pathname;
+    const base=pathname==="/sw.js"?repoRoot:root;
     const relative=pathname==="/"?"index.html":pathname.replace(/^\//,"");
-    const target=path.resolve(root,relative);
-    if(!target.startsWith(root+path.sep)&&target!==path.join(root,"index.html")){res.writeHead(403);return res.end("Forbidden");}
+    const target=path.resolve(base,relative);
+    if(!target.startsWith(base+path.sep)&&target!==path.join(base,"index.html")){res.writeHead(403);return res.end("Forbidden");}
     fs.readFile(target,(error,body)=>{
       if(error){res.writeHead(404);return res.end("Not found");}
       res.writeHead(200,{"content-type":mime[path.extname(target)]||"application/octet-stream","cache-control":"no-store"});
