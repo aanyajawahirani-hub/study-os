@@ -1,0 +1,65 @@
+const http=require("node:http");
+const fs=require("node:fs");
+const path=require("node:path");
+const assert=require("node:assert/strict");
+const {chromium}=require("playwright");
+
+const root=path.join(__dirname,"..","app");
+const mime={".html":"text/html",".js":"text/javascript",".css":"text/css",".svg":"image/svg+xml",".json":"application/json",".webmanifest":"application/manifest+json"};
+const user={id:"11111111-1111-4111-8111-111111111111",aud:"authenticated",role:"authenticated",email:"browser-test@example.invalid",app_metadata:{provider:"google",providers:["google"]},user_metadata:{full_name:"Browser Test",studyos_settings:{country:"India",timezone:"Asia/Kolkata",dateFormat:"DD/MM/YYYY"},studyos_onboarding_v1:{clock_completed:true,notification_prompt_completed:true}},created_at:"2026-10-20T00:00:00.000Z"};
+const session={access_token:"browser-test-token",token_type:"bearer",expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,refresh_token:"browser-test-refresh",user};
+
+(async()=>{
+  const server=http.createServer((req,res)=>{
+    const pathname=new URL(req.url,"http://127.0.0.1").pathname;
+    const relative=pathname==="/"?"index.html":pathname.replace(/^\//,"");
+    const target=path.resolve(root,relative);
+    if(!target.startsWith(root+path.sep)&&target!==path.join(root,"index.html")){res.writeHead(403);return res.end("Forbidden");}
+    fs.readFile(target,(error,body)=>{
+      if(error){res.writeHead(404);return res.end("Not found");}
+      res.writeHead(200,{"content-type":mime[path.extname(target)]||"application/octet-stream","cache-control":"no-store"});
+      res.end(body);
+    });
+  });
+  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+  const address=server.address();
+  const browser=await chromium.launch({headless:true});
+  const page=await browser.newPage();
+  const errors=[],writes=[];
+  page.on("pageerror",error=>errors.push(error.message));
+  await page.addInitScript(({session})=>{
+    localStorage.setItem("sb-oepeyvbtbjpvkmvsdxbw-auth-token",JSON.stringify(session));
+  },{session});
+  await page.route("https://oepeyvbtbjpvkmvsdxbw.supabase.co/**",async route=>{
+    const request=route.request(),url=new URL(request.url());
+    if(url.pathname==="/auth/v1/user")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(user)});
+    if(url.pathname==="/rest/v1/studyos_user_state"){
+      if(request.method()==="GET")return route.fulfill({status:200,contentType:"application/json",body:"[]"});
+      if(request.method()==="POST"||request.method()==="PATCH"){
+        writes.push({method:request.method(),url:request.url(),body:request.postData()});
+        return route.fulfill({status:201,contentType:"application/json",body:""});
+      }
+    }
+    return route.fulfill({status:200,contentType:"application/json",body:"{}"});
+  });
+  try{
+    await page.goto("http://127.0.0.1:"+address.port+"/",{waitUntil:"networkidle",timeout:60000});
+    await page.waitForFunction(()=>document.querySelector("#section-today")?.classList.contains("active"),{timeout:20000});
+    assert.equal(await page.title(),"StudyOS");
+    await page.locator('[data-section="plan"]').first().click();
+    await page.waitForFunction(()=>document.querySelector("#section-planner")?.classList.contains("active"));
+    assert.match(await page.locator("#plannerPageTitle").innerText(),/study plan/i);
+    await page.locator('[data-section="focus"]').first().click();
+    await page.waitForFunction(()=>document.querySelector("#section-focus")?.classList.contains("active"));
+    await page.locator('[data-section="pomodoro"]').first().click().catch(()=>{});
+    const cssLoaded=await page.evaluate(()=>getComputedStyle(document.body).fontFamily);
+    assert.ok(cssLoaded);
+    await page.waitForTimeout(700);
+    assert.ok(writes.some(write=>write.url.includes("studyos_user_state")),"account state should be synchronized");
+    assert.deepEqual(errors,[],"browser runtime should have no uncaught exceptions");
+    console.log(JSON.stringify({ok:true,nav:["today","plan","focus"],accountWrites:writes.length,bodyFont:cssLoaded,pageErrors:errors},null,2));
+  }finally{
+    await browser.close();
+    await new Promise(resolve=>server.close(resolve));
+  }
+})().catch(error=>{console.error(error);process.exitCode=1;});
