@@ -108,6 +108,8 @@ When mode=estimate_deadline, return estimateMinutes as a positive approximate nu
 
     const validated=validateAIResult(parsed);
     if(!validated)return res.status(502).json({error:"Planner AI returned data that did not match the required response format"});
+    if(mode==="estimate_deadline"&&(validated.actions.length!==0||!Number.isFinite(validated.estimateMinutes)||validated.estimateMinutes<15))
+      return res.status(502).json({error:"Planner AI did not return a valid estimate-only response"});
     return res.status(200).json(validated);
   }catch(e){
     return res.status(500).json({error:"Planner AI request failed"});
