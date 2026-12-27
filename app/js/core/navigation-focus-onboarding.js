@@ -120,13 +120,7 @@ document.querySelectorAll("[data-cooking-jump]").forEach(b=>b.addEventListener("
 // StudyOS UX reliability + schedule model
 (function(){
   // Cooking CTA is a real navigation/action, even if its visual state was previously stale.
-  $("cookingPrimaryAction")?.addEventListener("click",()=>{
-    const missing=state.deadlines.some(x=>!estimateDeadlineMinutes(x));
-    if(!state.deadlines.length){showSection("deadlines");return}
-    if(missing){showSection("deadlines");return}
-    generatePlan();
-    showSection("plan");
-  });
+
   document.querySelectorAll("[data-focus-sound]").forEach(b=>b.addEventListener("click",()=>{state.focusSound=b.dataset.focusSound;saveState();document.querySelectorAll("[data-focus-sound]").forEach(x=>x.classList.toggle("active",x===b));$("focusSoundStatus").textContent=b.dataset.focusSound==="silence"?"SILENT":"SELECTED";}));
   // Deadline AI estimate is opt-in. It does not alter the required time until the user chooses to use it.
   $("askDeadlineAI")?.addEventListener("click",async()=>{
