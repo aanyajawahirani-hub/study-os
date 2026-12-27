@@ -86,13 +86,7 @@ function renderFocusTasks(){
   const rows=state.plan.filter(x=>x.date===todayKey()).sort((a,b)=>a.start.localeCompare(b.start));
   meta.textContent=rows.length?(rows.length+" planned block"+(rows.length===1?"":"s")+" today"):"No planned blocks today";
 }
-function initPlannerWindows(){
-  document.querySelectorAll(".planner-tab").forEach(b=>b.addEventListener("click",()=>{
-    document.querySelectorAll(".planner-tab").forEach(x=>x.classList.remove("active"));
-    document.querySelectorAll(".planner-window").forEach(x=>x.classList.remove("active"));
-    b.classList.add("active");document.querySelector('[data-window-panel="'+b.dataset.window+'"]').classList.add("active");
-  }));
-}
+
 function renderPlanner(){
   const dc=$("deadlineCount"),dl=$("deadlineList"),al=$("availabilityList2"),vl=$("vacationList2"),el=$("examList2"),act=$("activityList"),ext=$("extraList");
   if(dc)dc.textContent=state.deadlines.length+" saved";
