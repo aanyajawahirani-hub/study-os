@@ -25,7 +25,6 @@ window.studyOSSaveMetadata=async function(patch){
   if(error)throw error;
   return updated?.user;
 };
-function localNow(){return new Date(new Intl.DateTimeFormat("en-US",{timeZone:userSettings?.timezone||"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(new Date()).reduce((o,p)=>(o[p.type]=p.value,o),{}).year+"-"+new Intl.DateTimeFormat("en-US",{timeZone:userSettings?.timezone||"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()).split("/")[0]+"-01T00:00:00");}
 function zonedParts(){
   const parts=new Intl.DateTimeFormat("en-US",{timeZone:userSettings?.timezone||"Asia/Kolkata",weekday:"long",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());
   return Object.fromEntries(parts.filter(p=>p.type!=="literal").map(p=>[p.type,p.value]));
@@ -57,7 +56,7 @@ function updateClockAndGreeting(){
 
 const todayKey=()=>accountTodayKey();
 let state=JSON.parse(localStorage.getItem("studyos-state")||"null")||{deadlines:[],availability:[],activities:[],extras:[],vacations:[],exams:[],plan:[],done:[],times:[],focusSessions:[],examMeta:{},spotifyFocusLink:"",focusSound:"deep"};
-state.examMeta=state.examMeta||{};state.spotifyFocusLink=state.spotifyFocusLink||"";state.focusSound=state.focusSound||"deep";
+state.examMeta=state.examMeta||{};state.focusSpotifyUrl=state.focusSpotifyUrl||state.spotifyFocusLink||"";delete state.spotifyFocusLink;state.focusSound=state.focusSound||"deep";
 state.deadlines=Array.isArray(state.deadlines)?state.deadlines:[];
 state.deadlines=state.deadlines.map(x=>({...x,dueTime:x.dueTime||""}));
 state.availability=Array.isArray(state.availability)?state.availability:[];
