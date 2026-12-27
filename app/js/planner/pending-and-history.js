@@ -56,10 +56,12 @@
     if(blocked.some(interval=>start<interval.end&&end>interval.start)){alert("That time overlaps with a class or another commitment. Choose another date.");return}
     const otherBlocks=(state.plan||[]).filter(value=>value.id!==id&&value.date===date);
     if(otherBlocks.some(value=>start<mins(value.start)+Number(value.duration||0)&&end>mins(value.start))){alert("That time overlaps with another study block. Choose another date.");return}
-    const totalWindow=windows.reduce((sum,window)=>sum+Math.max(0,mins(window.end)-mins(window.start)),0);
+    if(!Number.isInteger(state.dailyStudyLimitMinutes)||state.dailyStudyLimitMinutes<15){alert("Set your maximum daily study capacity before rescheduling.");showSection("availability");return}
+    const freeWindowMinutes=windows.reduce((sum,window)=>sum+freeSlices(mins(window.start),mins(window.end),blocked).reduce((minutes,slice)=>minutes+Math.max(0,slice[1]-slice[0]),0),0);
     const reserved=reservedMinutesForDay(date,day);
+    const availableCapacity=Math.min(state.dailyStudyLimitMinutes,Math.max(0,freeWindowMinutes-reserved));
     const alreadyPlanned=otherBlocks.reduce((sum,value)=>sum+Number(value.duration||0),0);
-    if(alreadyPlanned+Number(item.duration||0)>Math.max(0,totalWindow-reserved)){alert("There isn't enough study capacity on that date. Choose another date.");return}
+    if(alreadyPlanned+Number(item.duration||0)>availableCapacity){alert("There isn't enough free study capacity within your daily limit on that date. Choose another date.");return}
     item.date=date;
     state.pendingReviewed=(state.pendingReviewed||[]).filter(value=>value!==id);
     saveState();window.renderGeneratedPlan();renderToday();renderFocusTasks();
