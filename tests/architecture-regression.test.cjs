@@ -1,0 +1,47 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+
+const read=relative=>fs.readFileSync(path.join(__dirname,"..",relative),"utf8");
+const html=read("app/index.html");
+const generator=read("app/js/planner/generation-and-views.js");
+const ai=read("app/js/ai/academic-weapon-client.js");
+const state=read("app/js/core/state-and-render.js");
+const pending=read("app/js/planner/pending-and-history.js");
+
+test("planner has one canonical plan generator and protected-interval implementation",()=>{
+  assert.equal((generator.match(/\bfunction\s+generatePlan\s*\(/g)||[]).length,1);
+  assert.equal((generator.match(/\bfunction\s+protectedIntervals\s*\(/g)||[]).length,1);
+});
+
+test("the scheduling core loads before state and planner code",()=>{
+  const core=html.indexOf('src="./js/planner/scheduling-core.js"');
+  const stateIndex=html.indexOf('src="./js/core/state-and-render.js"');
+  const planner=html.indexOf('src="./js/planner/generation-and-views.js"');
+  assert.ok(core>=0&&stateIndex>core&&planner>stateIndex);
+});
+
+test("availability is handled by one validated click handler",()=>{
+  assert.equal((generator.match(/addAvailability2/g)||[]).length,1);
+  assert.doesNotMatch(ai,/addAvailability2/);
+  assert.match(html,/id="availDay2" required><option value="" selected disabled>/);
+  assert.match(html,/id="availStart2" type="time" required/);
+  assert.match(html,/id="availEnd2" type="time" required/);
+});
+
+test("planner does not fabricate a default study day or window",()=>{
+  assert.doesNotMatch(generator,/06:00.*23:00/);
+  assert.match(state,/dailyStudyLimitMinutes/);
+});
+
+test("rescheduling checks both Pomodoro spacing and daily study capacity",()=>{
+  assert.match(pending,/pomodoroBreakMinutes/);
+  assert.match(pending,/state\.dailyStudyLimitMinutes/);
+  assert.match(pending,/freeWindowMinutes/);
+});
+
+test("AI clear-plan actions do not immediately regenerate the cleared plan",()=>{
+  assert.match(ai,/actions\.some\(action=>action\.type==="clear_plan"\)/);
+  assert.match(ai,/renderToday\(\);renderGeneratedPlan\(\)/);
+});
