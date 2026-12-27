@@ -1,5 +1,6 @@
 (function(){
   const $=id=>document.getElementById(id);
+  const $f=id=>document.getElementById(id);
   document.querySelectorAll("[data-extra-time]").forEach(b=>b.addEventListener("click",()=>{
     document.querySelectorAll("[data-extra-time]").forEach(x=>x.classList.toggle("active",x===b));
     const exact=b.dataset.extraTime==="exact";
