@@ -3534,7 +3534,7 @@ aside#appSidebar .streak b{color:var(--sidebar-text)!important}
     pending=document.createElement("section");
     pending.id="studyos-pending-panel";
     pending.className="panel";
-    pending.innerHTML='<div class="head"><b>PENDING FROM PREVIOUS DAYS</b><span id="pendingPlanCount">0 unfinished blocks</span></div><div id="pendingPlanList"></div>';
+    pending.innerHTML='<div class="head"><b>UNFINISHED WORK</b><span id="pendingPlanCount">0 blocks</span></div><details class="plan-pending-disclosure"><summary>Review unfinished work <span>Open only when you need to reschedule something</span></summary><div id="pendingPlanList"></div></details>';
     host.insertAdjacentElement("afterend",pending);
   }
   if(!history){
@@ -3559,7 +3559,14 @@ aside#appSidebar .streak b{color:var(--sidebar-text)!important}
     const completed=(state.plan||[]).filter(x=>x.date<today&&state.done.includes(x.id)).sort((a,b)=>b.date.localeCompare(a.date)||a.start.localeCompare(b.start));
     const pl=$("pendingPlanList"),pc=$("pendingPlanCount");
     if(pc)pc.textContent=old.length+" unfinished block"+(old.length===1?"":"s");
-    if(pl)pl.innerHTML=old.length?old.map(x=>'<div class="plan-status-row"><div class="plan-status-main"><b>'+esc(x.subject)+' · '+esc(x.task)+'</b><small>Originally planned '+new Date(x.date+"T12:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})+' · '+esc(x.start)+' · '+Number(x.duration||0)+' min · Pending</small></div><div class="plan-status-actions"><span data-reschedule-question="'+esc(x.id)+'">Would you like to reschedule it?</span><button type="button" data-open-reschedule="'+esc(x.id)+'">YES</button><button type="button" data-keep-pending="'+esc(x.id)+'">NOT NOW</button><div data-reschedule-controls="'+esc(x.id)+'" hidden><input type="date" min="'+today+'" value="'+today+'" aria-label="Choose a new date for '+esc(x.task)+'" data-pending-date="'+esc(x.id)+'"><button type="button" data-reschedule-plan="'+esc(x.id)+'">CONFIRM DATE</button></div></div></div>').join(""):'<div class="plan-status-empty">Nothing pending from previous days. Unfinished work will appear here without being silently moved.</div>';
+    if(pl){
+       const groups=new Map();
+       old.forEach(x=>{const key=(x.subject||"")+" "+(x.task||"");if(!groups.has(key))groups.set(key,[]);groups.get(key).push(x)});
+       pl.innerHTML=old.length?[...groups.entries()].map(([key,items])=>{
+         const first=items[0],total=items.reduce((sum,x)=>sum+Number(x.duration||0),0);
+         return '<details class="plan-pending-group"><summary><span><b>'+esc(first.subject)+' · '+esc(first.task)+'</b><small>'+items.length+' unfinished block'+(items.length===1?'':'s')+' · '+total+' min total</small></span><span class="pending-group-action">REVIEW</span></summary><div class="plan-pending-items">'+items.map(x=>'<div class="plan-status-row"><div class="plan-status-main"><b>'+new Date(x.date+"T12:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})+' · '+esc(x.start)+'</b><small>'+Number(x.duration||0)+' min · Pending</small></div><div class="plan-status-actions"><button type="button" data-open-reschedule="'+esc(x.id)+'">RESCHEDULE</button><button type="button" data-keep-pending="'+esc(x.id)+'">KEEP PENDING</button><div data-reschedule-controls="'+esc(x.id)+'" hidden><input type="date" min="'+today+'" value="'+today+'" aria-label="Choose a new date for '+esc(x.task)+'" data-pending-date="'+esc(x.id)+'"><button type="button" data-reschedule-plan="'+esc(x.id)+'">CONFIRM</button></div></div></div>').join("")+'</div></details>';
+       }).join(""):'<div class="plan-status-empty">Nothing pending from previous days. Unfinished work stays here until you decide what to do.</div>';
+     }
     const hl=$("planHistoryList"),hc=$("planHistoryCount");
     if(hc)hc.textContent=completed.length+" completed block"+(completed.length===1?"":"s");
     if(hl)hl.innerHTML=completed.length?completed.map(x=>'<div class="plan-status-row"><div class="plan-status-main"><b>'+esc(x.subject)+' · '+esc(x.task)+'</b><small>'+new Date(x.date+"T12:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})+' · '+esc(x.start)+' · '+Number(x.duration||0)+' min · Completed</small></div></div>').join(""):'<div class="plan-status-empty">Completed blocks from previous days will be kept here.</div>';
@@ -3995,6 +4002,71 @@ aside#appSidebar .streak b{color:var(--sidebar-text)!important}
   #section-planner .planner-top .page-title,#section-focus .planner-top .page-title{font-size:36px!important}
   #section-progress #progressStats{grid-template-columns:1fr!important}
   #section-planner .upload-grid{grid-template-columns:1fr!important}
+}
+</style>
+
+<style id="studyos-plan-page-declutter">
+#section-planner .cooking-hero{
+  min-height:0!important;
+  height:auto!important;
+  grid-template-columns:minmax(0,1.05fr) minmax(300px,.95fr)!important;
+  margin:0 0 22px!important;
+}
+#section-planner .cooking-copy{padding:clamp(24px,3vw,42px)!important}
+#section-planner .cooking-copy h2{
+  font-size:clamp(42px,5.2vw,76px)!important;
+  line-height:.86!important;letter-spacing:-.055em!important;
+  margin:16px 0 18px!important;
+}
+#section-planner .cooking-copy p{max-width:560px!important;font-size:12px!important;line-height:1.55!important}
+#section-planner .cooking-stage{min-height:390px!important;padding:22px!important}
+#section-planner .work-stack{transform:scale(.88)!important;transform-origin:center!important}
+#section-planner .generated-panel{margin-top:18px!important;padding:clamp(18px,2vw,26px)!important}
+#studyos-pending-panel,#studyos-plan-history{
+  margin-top:12px!important;padding:clamp(16px,2vw,24px)!important;
+  border:1px solid var(--line)!important;box-shadow:none!important;
+}
+#studyos-pending-panel>.head,#studyos-plan-history>.head{
+  margin:0!important;padding:0 0 12px!important;border-bottom:1px solid var(--line)!important;
+}
+.plan-pending-disclosure{margin-top:12px!important}
+.plan-pending-disclosure>summary{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:12px 2px;cursor:pointer;list-style:none;
+  color:var(--ink);font-size:11px;font-weight:800;letter-spacing:.04em;
+}
+.plan-pending-disclosure>summary::-webkit-details-marker,
+.plan-pending-group>summary::-webkit-details-marker{display:none}
+.plan-pending-disclosure>summary:after{content:"+";font-size:18px;font-weight:400;color:var(--accent)}
+.plan-pending-disclosure[open]>summary:after{content:"−"}
+.plan-pending-disclosure>summary span{font-size:10px;font-weight:400;letter-spacing:0;color:var(--muted)}
+.plan-pending-group{border-top:1px solid var(--line)}
+.plan-pending-group>summary{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding:14px 4px;cursor:pointer;list-style:none;
+}
+.plan-pending-group>summary>span:first-child{display:grid;gap:4px;min-width:0}
+.plan-pending-group>summary b{font-size:12px;color:var(--ink)}
+.plan-pending-group>summary small{font-size:10px;color:var(--muted)}
+.pending-group-action{font-size:9px;font-weight:800;letter-spacing:.08em;color:var(--accent)}
+.plan-pending-items{padding:0 0 8px 16px}
+.plan-status-row{padding:10px 2px!important;gap:10px!important}
+.plan-status-main b{font-size:11px!important}
+.plan-status-main small{font-size:10px!important}
+.plan-status-actions button{padding:8px 10px!important;font-size:8px!important}
+.plan-status-actions [data-keep-pending]{background:transparent!important;color:var(--muted)!important;border-color:var(--line)!important}
+#studyos-plan-history .plan-history-list{max-height:260px;overflow:auto}
+@media(max-width:900px){
+ #section-planner .cooking-hero{grid-template-columns:1fr!important}
+ #section-planner .cooking-stage{min-height:300px!important}
+}
+@media(max-width:600px){
+ #section-planner .cooking-copy{padding:22px!important}
+ #section-planner .cooking-copy h2{font-size:clamp(38px,11vw,54px)!important}
+ #section-planner .cooking-stage{min-height:260px!important}
+ .plan-pending-disclosure>summary{align-items:flex-start;flex-direction:column}
+ .plan-pending-group>summary{align-items:flex-start}
+ .plan-status-row{grid-template-columns:1fr!important}
 }
 </style>
 </body></html>
