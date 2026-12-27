@@ -35,6 +35,7 @@
   spotifyBtn?.addEventListener("click",()=>{
     const value=$f("spotifyLink")?.value.trim();
     if(!value||!/^https?:\/\/(open\.)?spotify\.com\//i.test(value))return alert("Paste a Spotify track, album, or playlist link.");
+    state.focusSpotifyUrl=value;saveState();
     window.open(value,"_blank","noopener,noreferrer");
   });
   /* Clock and notification onboarding are handled once per authenticated account above. */
