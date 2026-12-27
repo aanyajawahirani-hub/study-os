@@ -192,11 +192,14 @@ function generatePlan(){
   });
   const end=tasks.length?tasks.reduce((latest,item)=>item.due>latest?item.due:latest,today):today;
   const generated=[];
+  const nowParts=zonedParts(),currentMinutes=Number(nowParts.hour)*60+Number(nowParts.minute)+1;
   const taskToken=item=>(String(item.subject||"")+"-"+String(item.title||"")).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,32)||"study";
   for(let offset=0;offset<=180;offset++){
     const key=addDays(today,offset);if(key>end)break;
     const dow=new Date(key+"T12:00:00Z").getUTCDay();if(isVacation(key))continue;
-    const windows=studyWindowsForDay(dow),blocked=protectedIntervals(key,dow);
+    let windows=studyWindowsForDay(dow);
+    if(key===today)windows=windows.map(window=>({start:timeStr(Math.max(mins(window.start),currentMinutes)),end:window.end})).filter(window=>mins(window.end)>mins(window.start));
+    const blocked=protectedIntervals(key,dow);
     const totalWindowMinutes=windows.reduce((sum,window)=>sum+Math.max(0,mins(window.end)-mins(window.start)),0);
     let dailyBudget=Math.min(state.dailyStudyLimitMinutes,Math.max(0,totalWindowMinutes-reservedMinutesForDay(key,dow)));
     for(const window of windows){
