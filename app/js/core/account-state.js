@@ -72,8 +72,12 @@
     });
   };
   window.studyOSSaveAccountSettings=settings=>{
-    const current=window.studyOSCurrentState;
-    return window.studyOSPersistAccountState(current||{},settings||{});
+    const key=window.studyOSAccountCacheKey;
+    if(!window.studyOSCurrentState){
+      try{if(key)localStorage.setItem(key+":settings",JSON.stringify(settings||{}));}catch(_){}
+      return Promise.resolve(false);
+    }
+    return window.studyOSPersistAccountState(window.studyOSCurrentState,settings||{});
   };
   window.studyOSDefaultPlannerState=()=>clone(DEFAULT_STATE);
 })();
