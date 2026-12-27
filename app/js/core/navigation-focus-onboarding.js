@@ -123,16 +123,10 @@ document.querySelectorAll("[data-cooking-jump]").forEach(b=>b.addEventListener("
 
   document.querySelectorAll("[data-focus-sound]").forEach(b=>b.addEventListener("click",()=>{state.focusSound=b.dataset.focusSound;saveState();document.querySelectorAll("[data-focus-sound]").forEach(x=>x.classList.toggle("active",x===b));$("focusSoundStatus").textContent=b.dataset.focusSound==="silence"?"SILENT":"SELECTED";}));
   // Deadline AI estimate is opt-in. It does not alter the required time until the user chooses to use it.
-  $("askDeadlineAI")?.addEventListener("click",async()=>{
-    const subject=$("deadlineSubject").value.trim(),title=$("deadlineTitle").value.trim(),due=$("deadlineDate").value;
+  $("askDeadlineAI")?.addEventListener("click",()=>{
+    const subject=$("deadlineSubject")?.value.trim()||"",title=$("deadlineTitle")?.value.trim()||"",due=$("deadlineDate")?.value||"",priority=$("deadlinePriority")?.value||"medium";
     if(!subject||!title||!due){$("deadlineEstimate").textContent="Add subject, task and deadline date first.";return}
-    $("deadlineEstimate").textContent="Thinking · rough estimate only…";
-    try{
-      const r=await fetch("/api/ai",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({message:"Give only a rough approximate study workload in minutes for this task. Do not modify planner state. Task: "+subject+" · "+title+" · due "+due,context:{deadlines:[],availability:state.availability},mode:"estimate_deadline"})});
-      const data=await r.json();const n=Number(data.estimateMinutes||data.actions?.[0]?.minutes||0);
-      $("deadlineEstimate").innerHTML=n>0?("ROUGH AI SUGGESTION · "+n+" MIN <button type=\"button\" class=\"btn use-ai-estimate\" id=\"useDeadlineEstimate\">USE THIS</button>"):"AI did not return an estimate.";
-      $("useDeadlineEstimate")?.addEventListener("click",()=>{$("deadlineMinutes").value=Math.max(15,Math.round(n/15)*15);$("deadlineEstimate").textContent="AI suggestion placed in the required field. You can edit it.";});
-    }catch(e){$("deadlineEstimate").textContent="AI unavailable. Enter your own approximate time. StudyOS will not guess."}
+    estimateDeadlineWithAI({subject,title,due,priority});
   });
   // First-run guidance is keyed to the Supabase account, never to this browser.
   const notif=$("notificationModal");
