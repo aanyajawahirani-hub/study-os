@@ -13,6 +13,10 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 function toggleFocus(){if(focus.running){focus.running=false;clearInterval(focus.interval);stopSound();syncFocus();return}focus.running=true;startFocusSound();clearInterval(focus.interval);focus.interval=setInterval(()=>{focus.seconds--;syncFocus();if(focus.seconds<=0){finishFocusSession()}},1000);syncFocus()}
 function resetFocus(){focus.running=false;clearInterval(focus.interval);focus.seconds=focus.mode*60;syncFocus()}
 document.querySelectorAll("[data-focus]").forEach(b=>b.addEventListener("click",()=>setFocus(Number(b.dataset.focus))));
+document.querySelectorAll("[data-focus-open]").forEach(b=>b.addEventListener("click",openFocus));
+document.querySelectorAll("[data-focus-close]").forEach(b=>b.addEventListener("click",closeFocus));
+document.querySelectorAll("[data-focus-reset]").forEach(b=>b.addEventListener("click",resetFocus));
+document.querySelectorAll("[data-focus-toggle]").forEach(b=>b.addEventListener("click",toggleFocus));
 document.querySelectorAll("[data-break]").forEach(b=>b.addEventListener("click",()=>{focus.breakMinutes=Number(b.dataset.break);syncFocus()}));
 $("customFocusMinutes")?.addEventListener("change",setCustomFocus);
 
