@@ -1562,6 +1562,7 @@ window.studyOSAuthReady.then(user=>{
   if(!user)return;
   authUser=user;
   document.body.classList.add("authed");
+  if(typeof syncReminders==="function")syncReminders();
 });
 function openAuth(){location.replace("/auth/")}
 function requireAuth(){return !!authUser}
@@ -1611,7 +1612,7 @@ async function enableStudyOSNotifications(button){
           const saved=await fetch("/api/subscribe",{method:"POST",headers:{...authHeaders,"content-type":"application/json"},body:JSON.stringify({subscription:sub})});
           if(!saved.ok)throw new Error("Push subscription could not be saved.");
         }
-      }catch(pushError){console.warn("StudyOS push setup failed:",pushError);}
+      }catch(pushError){console.warn("StudyOS push setup failed:",pushError);button.textContent="PUSH SETUP FAILED";alert("Browser permission is enabled, but this device could not be registered for StudyOS reminders. Please try again later.");return;}
     }
     button.textContent="NOTIFICATIONS ON";
     localStorage.setItem("studyos-notifications-enabled","1");
@@ -1637,7 +1638,7 @@ document.body.dataset.section="today";document.body.dataset.page="today";
     if(typeof renderToday==="function")renderToday();
 })();
 
-$("notify")?.addEventListener("click",()=>enableStudyOSNotifications($("notify")));;
+$("notify")?.addEventListener("click",()=>enableStudyOSNotifications($("notify")));
 </script>
 </div><div class="modal notification-onboard" id="notificationModal">
   <div class="focuscard setup-card">
@@ -3547,7 +3548,7 @@ aside#appSidebar .streak b{color:var(--sidebar-text)!important}
     const el=$("generatedPlan");
     if(el){
       const keys=Object.keys(days).sort();
-      el.innerHTML=keys.length?keys.map(k=>'<div class="day-label">'+new Date(k+"T12:00:00").toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"short"}).toUpperCase()+'</div>'+days[k].sort((a,b)=>a.start.localeCompare(b.start)).map(x=>'<div class="timeline-block"><time>'+esc(x.start)+'</time><div><b>'+esc(x.subject)+'</b><p>'+esc(x.task)+'</p></div><span>'+x.duration+' min</span></div>').join("")).join(""):'<div class="insight"><b>No active study blocks.</b><br>Your previous unfinished work is kept separately below. Add or rebuild your upcoming plan when you're ready.</div>';
+      el.innerHTML=keys.length?keys.map(k=>'<div class="day-label">'+new Date(k+"T12:00:00").toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"short"}).toUpperCase()+'</div>'+days[k].sort((a,b)=>a.start.localeCompare(b.start)).map(x=>'<div class="timeline-block"><time>'+esc(x.start)+'</time><div><b>'+esc(x.subject)+'</b><p>'+esc(x.task)+'</p></div><span>'+x.duration+' min</span></div>').join("")).join(""):'<div class="insight"><b>No active study blocks.</b><br>Your previous unfinished work is kept separately below. Add or rebuild your upcoming plan when you are ready.</div>';
     }
     const old=(state.plan||[]).filter(x=>x.date<today&&!state.done.includes(x.id)).sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start));
     const completed=(state.plan||[]).filter(x=>x.date<today&&state.done.includes(x.id)).sort((a,b)=>b.date.localeCompare(a.date)||a.start.localeCompare(b.start));
