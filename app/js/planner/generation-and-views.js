@@ -82,13 +82,7 @@ function pomodoroSessionMinutes(){return Math.max(MIN_STUDY_BLOCK_MINUTES,Math.m
 function pomodoroBreakMinutes(){return Math.max(0,Math.min(60,Number(window.studyOSPomodoro?.break)||5));}
 function openAvailabilitySetup(message){
   alert(message);
-  showSection("planner");
-  const tab=document.querySelector('.planner-tab[data-window="availability"]');
-  if(tab)tab.click();
-  else{
-    document.querySelectorAll(".planner-tab").forEach(button=>button.classList.remove("active"));
-    document.querySelectorAll(".planner-window").forEach(panel=>panel.classList.toggle("active",panel.dataset.windowPanel==="availability"));
-  }
+  showSection("availability");
 }
 function syncDailyStudyCapacityInput(){
   const input=$("dailyStudyLimitMinutes");
