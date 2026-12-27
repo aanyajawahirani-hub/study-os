@@ -66,6 +66,7 @@ state.extras=Array.isArray(state.extras)?state.extras:[];
 state.extras=state.extras.map(x=>({...x,from:x.from||"",to:x.to||"",mode:x.mode||"exact",hours:Number(x.hours)||0}));
 state.vacations=Array.isArray(state.vacations)?state.vacations:[];
 state.calendarRules=state.calendarRules||{sundayBlocked:false};
+state.dailyStudyLimitMinutes=Number.isInteger(state.dailyStudyLimitMinutes)&&state.dailyStudyLimitMinutes>=15&&state.dailyStudyLimitMinutes<=720?state.dailyStudyLimitMinutes:null;
 state.exams=Array.isArray(state.exams)?state.exams:[];
 state.plan=Array.isArray(state.plan)?state.plan:[];
 state.done=Array.isArray(state.done)?state.done:[];state.pendingReviewed=Array.isArray(state.pendingReviewed)?state.pendingReviewed:[];
