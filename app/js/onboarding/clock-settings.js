@@ -33,6 +33,7 @@
       return;
     }
     localStorage.setItem(settingsKey,JSON.stringify(settings));
+    window.dispatchEvent(new CustomEvent("studyos:clock-settings-saved",{detail:settings}));
     window.userSettings=settings;
     userSettings=settings;
     window.studyOSOnboarding=nextOnboarding;
@@ -102,6 +103,7 @@ async function enableStudyOSNotifications(button){
     try{savedBody=await saved.json()}catch(_){}
     if(!saved.ok)throw new Error(savedBody.error||"The device subscription could not be saved (HTTP "+saved.status+").");
     button.textContent="NOTIFICATIONS ON";
+    window.dispatchEvent(new CustomEvent("studyos:notifications-enabled"));
     report("Notifications are enabled on this device.");
     localStorage.setItem("studyos-notifications-enabled","1");
     const completed={...(window.studyOSOnboarding||{}),notification_prompt_completed:true,notifications_enabled:true};
