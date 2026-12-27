@@ -13,7 +13,7 @@
   let selectedWhere="inperson";
   let selectedRange="none";
   let whenMode="once";
-  let slots=[{days:[1],start:"",end:""}];
+  let slots=[{days:[],start:"",end:""}];
   let pickerTarget=null;
   let pickerMode="hour";
   let pickerTime={hour:1,minute:30,ampm:"PM"};
@@ -24,7 +24,7 @@
     $("activityTitle").value="";$("activityTeacher").value="";$("activitySubject").value="";selectedSubject="";$("activitySubjectTrigger").textContent="Select Subject";
     $("activityOnceDate").value="";$("activityStart").value="";$("activityEnd").value="";$("activityStartButton").textContent="Select time";$("activityEndButton").textContent="Select time";
     $("activityFrom").value="";$("activityTo").value="";$("activityLocation").value="";$("activityMeetingLink").value="";
-    selectedWhere="inperson";selectedRange="none";whenMode="once";slots=[{days:[1],start:"",end:""}];
+    selectedWhere="inperson";selectedRange="none";whenMode="once";slots=[{days:[],start:"",end:""}];
     document.querySelectorAll("[data-class-when]").forEach(b=>b.classList.toggle("active",b.dataset.classWhen==="once"));
     document.querySelectorAll("[data-class-range]").forEach(b=>b.classList.toggle("active",b.dataset.classRange==="none"));
     document.querySelectorAll("[data-class-where]").forEach(b=>b.classList.toggle("active",b.dataset.classWhere==="inperson"));
@@ -96,7 +96,7 @@
     if(time){openTimePicker({slot:Number(time.dataset.slotTime),part:time.dataset.slotPart})}
     if(remove){slots.splice(Number(remove.dataset.removeSlot),1);renderSlots()}
   });
-  $("addTimeSlot").onclick=()=>{slots.push({days:[1],start:"",end:""});renderSlots()};
+  $("addTimeSlot").onclick=()=>{slots.push({days:[],start:"",end:""});renderSlots()};
   document.querySelectorAll("[data-class-when]").forEach(b=>b.onclick=()=>{
     whenMode=b.dataset.classWhen;document.querySelectorAll("[data-class-when]").forEach(x=>x.classList.toggle("active",x===b));
     $("onceScheduleFields").hidden=whenMode!=="once";$("repeatingScheduleFields").hidden=whenMode!=="repeating";renderSlots();
