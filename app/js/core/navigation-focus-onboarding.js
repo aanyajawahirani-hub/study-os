@@ -93,7 +93,7 @@ function renderFocusHistory(){
   el.innerHTML=rows.length?rows.slice(0,6).map(x=>'<div class="focus-history-row"><b>'+esc(x.task)+'</b><span>'+x.duration+' min · '+esc(x.date)+'</span></div>').join(""):'<div class="insight">No completed focus sessions yet.</div>';
 }
 document.querySelectorAll("[data-page-focus]").forEach(b=>b.addEventListener("click",()=>{setFocus(Number(b.dataset.pageFocus));renderFocusPage()}));
-$("focusPageStart")?.addEventListener("click",()=>toggleFocus());$("customFocusMinutesPage")?.addEventListener("change",()=>{const n=Math.max(5,Math.min(180,Number($("customFocusMinutesPage").value)||25));setFocus(Math.round(n/5)*5)});$("openPomodoro")?.addEventListener("click",()=>showSection("pomodoro"));
+$("focusPageStart")?.addEventListener("click",()=>{if(focus.running)toggleFocus();else if(typeof openFocusSoundSetup==="function")openFocusSoundSetup();else toggleFocus()});$("customFocusMinutesPage")?.addEventListener("change",()=>{const n=Math.max(5,Math.min(180,Number($("customFocusMinutesPage").value)||25));setFocus(Math.round(n/5)*5)});$("openPomodoro")?.addEventListener("click",()=>showSection("pomodoro"));
 $("focusPageReset")?.addEventListener("click",()=>resetFocus());
 $("focusPagePrev")?.addEventListener("click",()=>{const n=focusTasks().length;focusTaskIndex=n?((focusTaskIndex-1+n)%n):0;renderFocusPage()});
 $("focusPageNext")?.addEventListener("click",()=>{const n=focusTasks().length;focusTaskIndex=n?((focusTaskIndex+1)%n):0;renderFocusPage()});
@@ -119,28 +119,6 @@ document.querySelectorAll("[data-cooking-jump]").forEach(b=>b.addEventListener("
 
 // StudyOS UX reliability + schedule model
 (function(){
-  // Activity / commitment mode controls
-  function setMode(selector,mode){
-    document.querySelectorAll(selector).forEach(b=>b.classList.toggle("active",b.dataset.activityTime===mode||b.dataset.extraTime===mode));
-  }
-  document.querySelectorAll("[data-activity-time]").forEach(b=>b.addEventListener("click",()=>{
-    const mode=b.dataset.activityTime;setMode("[data-activity-time]",mode);
-    const exact=mode==="exact";document.querySelectorAll(".exact-time-field").forEach(x=>x.hidden=!exact);$("activityHours").closest(".field-stack").hidden=exact;
-    $("activityTimeHint").textContent=exact?"StudyOS will protect this exact interval.":"StudyOS will reserve the hours as capacity, without inventing a clock time.";
-  }));
-  document.querySelectorAll("[data-extra-time]").forEach(b=>b.addEventListener("click",()=>{
-    const mode=b.dataset.extraTime;document.querySelectorAll("[data-extra-time]").forEach(x=>x.classList.toggle("active",x.dataset.extraTime===mode));
-    const exact=mode==="exact";document.querySelectorAll(".exact-extra-field").forEach(x=>x.hidden=!exact);$("extraHours").closest(".field-stack").hidden=exact;
-  }));
-  document.querySelectorAll("[data-activity-mode]").forEach(b=>b.addEventListener("click",()=>{
-    document.querySelectorAll("[data-activity-mode]").forEach(x=>x.classList.toggle("active",x.dataset.activityMode===b.dataset.activityMode));
-  }));
-  // All native date/time fields open their picker from the whole field, not just the tiny calendar/clock affordance.
-  document.addEventListener("click",e=>{
-    const input=e.target.closest('input[type="date"],input[type="time"],input[type="datetime-local"],input[type="month"]');
-    if(!input)return;
-    try{if(typeof input.showPicker==="function")input.showPicker()}catch(_){}
-  },true);
   // Cooking CTA is a real navigation/action, even if its visual state was previously stale.
   $("cookingPrimaryAction")?.addEventListener("click",()=>{
     const missing=state.deadlines.some(x=>!estimateDeadlineMinutes(x));
