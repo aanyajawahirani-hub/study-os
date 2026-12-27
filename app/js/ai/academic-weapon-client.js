@@ -1,9 +1,21 @@
 async function estimateDeadlineWithAI(deadline){
+  const status=$("deadlineEstimate");
+  if(status)status.textContent="Thinking · rough estimate only…";
   try{
-    const r=await fetch("/api/ai",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({message:"Estimate the approximate study minutes for this deadline. Do not create or change anything else. Deadline: "+JSON.stringify(deadline),context:{deadlines:[deadline]},mode:"estimate_deadline"})});
-    const data=await r.json();const estimate=Number(data.estimateMinutes||data.actions?.[0]?.minutes||0);
-    if(estimate>0){deadline.minutes=Math.min(2000,Math.round(estimate/15)*15);saveState();renderPlanner();generatePlan();$("deadlineEstimate")&&($("deadlineEstimate").textContent=deadline.minutes+" min estimated by AI");}
-  }catch(e){$("deadlineEstimate")&&($("deadlineEstimate").textContent="Estimate will be refined by StudyOS as you work.");}
+    const headers=await window.studyOSApiHeaders();
+    const context={deadlines:state.deadlines,availability:state.availability,activities:state.activities,extras:state.extras,vacations:state.vacations,exams:state.exams,calendarRules:state.calendarRules,timezone:userSettings?.timezone||"Asia/Kolkata"};
+    const response=await fetch("/api/ai",{method:"POST",headers:{...headers,"content-type":"application/json"},body:JSON.stringify({message:"Estimate only the total study workload in minutes. Do not change planner data. Task: "+JSON.stringify(deadline),context,mode:"estimate_deadline"})});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||"Estimate request failed");
+    const minutes=Number(data.estimateMinutes);
+    if(!Number.isFinite(minutes)||minutes<15||minutes>2000){if(status)status.textContent="AI did not return a usable estimate. Enter your own workload.";return null}
+    const suggestion=Math.max(15,Math.min(2000,Math.round(minutes/15)*15));
+    if(status)status.innerHTML="ROUGH AI SUGGESTION · "+suggestion+" MIN <button type=\"button\" class=\"btn use-ai-estimate\" id=\"useDeadlineEstimate\">USE THIS</button>";
+    $("useDeadlineEstimate")?.addEventListener("click",()=>{
+      const field=$("deadlineMinutes");if(field)field.value=$("deadlineUnit")?.value==="hours"?(suggestion/60).toFixed(2):String(suggestion);
+      if(status)status.textContent="AI suggestion placed in the required field. You can edit it.";
+    },{once:true});
+    return suggestion;
+  }catch(error){if(status)status.textContent="AI unavailable. Enter your own approximate time. StudyOS will not guess.";return null}
 }
 function addMessage(role,text){const c=$("chat"),d=document.createElement("div");d.className="message "+role;d.textContent=text;c.appendChild(d);c.scrollTop=c.scrollHeight}
 async function sendChat(extra){
