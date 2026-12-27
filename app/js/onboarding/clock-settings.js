@@ -33,6 +33,7 @@
       return;
     }
     localStorage.setItem(settingsKey,JSON.stringify(settings));
+    window.studyOSSaveAccountSettings?.(settings);
     window.dispatchEvent(new CustomEvent("studyos:clock-settings-saved",{detail:settings}));
     window.userSettings=settings;
     userSettings=settings;
