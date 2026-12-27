@@ -14,16 +14,16 @@ function renderToday(){
 function buildExamTasks(){
   const tasks=[];
   state.exams.forEach(ex=>{
-    const exam=new Date(ex.date+"T12:00:00");
+    const exam=new Date(ex.date+"T12:00:00Z");
     const finalDays=Math.max(0,Number(ex.finalDays)||0);
     const finalMins=Math.max(15,Number(ex.finalMinutes)||60);
-    for(let i=0;i<finalDays;i++){const d=new Date(exam);d.setDate(d.getDate()-1-i);tasks.push({subject:ex.subject,title:"Final revision · "+ex.subject,due:iso(d),minutes:finalMins,priority:"high",kind:"final"});}
+    for(let i=0;i<finalDays;i++){const d=new Date(exam);d.setUTCDate(d.getDate()-1-i);tasks.push({subject:ex.subject,title:"Final revision · "+ex.subject,due:iso(d),minutes:finalMins,priority:"high",kind:"final"});}
     const sampleMinutes=Math.max(30,Number(ex.sampleMinutes)||120),errorMinutes=Math.max(15,Number(ex.errorMinutes)||45),samples=Math.max(0,Number(ex.sampleCount)||0);
-    for(let i=samples;i>=1;i--){const d=new Date(exam);d.setDate(d.getDate()-(finalDays+(samples-i)*2+2));tasks.push({subject:ex.subject,title:"Sample paper "+i+" · timed practice",due:iso(d),minutes:sampleMinutes,priority:"high",kind:"sample"});const e=new Date(d);e.setDate(e.getDate()+1);if(e<exam)tasks.push({subject:ex.subject,title:"Sample paper "+i+" · error analysis",due:iso(e),minutes:errorMinutes,priority:"high",kind:"errors"});}
+    for(let i=samples;i>=1;i--){const d=new Date(exam);d.setUTCDate(d.getDate()-(finalDays+(samples-i)*2+2));tasks.push({subject:ex.subject,title:"Sample paper "+i+" · timed practice",due:iso(d),minutes:sampleMinutes,priority:"high",kind:"sample"});const e=new Date(d);e.setUTCDate(e.getDate()+1);if(e<exam)tasks.push({subject:ex.subject,title:"Sample paper "+i+" · error analysis",due:iso(e),minutes:errorMinutes,priority:"high",kind:"errors"});}
     const pyqMinutes=Math.max(15,Number(ex.pyqMinutes)||60),pyqs=Math.max(0,Number(ex.pyqCount)||0);
-    for(let i=pyqs;i>=1;i--){const d=new Date(exam);d.setDate(d.getDate()-(finalDays+samples*2+(pyqs-i)+3));tasks.push({subject:ex.subject,title:"PYQ "+i+" · past-paper practice",due:iso(d),minutes:pyqMinutes,priority:"high",kind:"pyq"});}
+    for(let i=pyqs;i>=1;i--){const d=new Date(exam);d.setUTCDate(d.getDate()-(finalDays+samples*2+(pyqs-i)+3));tasks.push({subject:ex.subject,title:"PYQ "+i+" · past-paper practice",due:iso(d),minutes:pyqMinutes,priority:"high",kind:"pyq"});}
     const syllabusMinutes=Math.max(0,Number(ex.syllabusHours)||0)*60;
-    if(syllabusMinutes>0){const d=new Date(exam);d.setDate(d.getDate()-(finalDays+samples*2+pyqs+4));tasks.push({subject:ex.subject,title:"Syllabus coverage · "+ex.subject,due:iso(d),minutes:syllabusMinutes,priority:"high",kind:"syllabus"});}
+    if(syllabusMinutes>0){const d=new Date(exam);d.setUTCDate(d.getDate()-(finalDays+samples*2+pyqs+4));tasks.push({subject:ex.subject,title:"Syllabus coverage · "+ex.subject,due:iso(d),minutes:syllabusMinutes,priority:"high",kind:"syllabus"});}
   });return tasks;
 }
 function commitmentActiveOnDay(item,key,dow){
@@ -74,7 +74,17 @@ function estimateDeadlineMinutes(x){
   return Number.isFinite(n)&&n>0?n:null;
 }
 function studyWindowsForDay(dow){
-  return (state.availability||[]).filter(x=>Number(x.day)===dow&&x.start&&x.end&&mins(x.end)>mins(x.start)).map(x=>({start:x.start,end:x.end})).sort((a,b)=>mins(a.start)-mins(b.start));
+  const windows=(state.availability||[]).filter(x=>Number(x.day)===dow&&x.start&&x.end)
+    .map(x=>({start:mins(x.start),end:mins(x.end)}))
+    .filter(x=>Number.isFinite(x.start)&&Number.isFinite(x.end)&&x.end>x.start)
+    .sort((a,b)=>a.start-b.start);
+  const merged=windows.reduce((result,item)=>{
+    const last=result[result.length-1];
+    if(last&&item.start<=last.end)last.end=Math.max(last.end,item.end);
+    else result.push({...item});
+    return result;
+  },[]);
+  return merged.map(x=>({start:timeStr(x.start),end:timeStr(x.end)}));
 }
 const MAX_STUDY_BLOCK_MINUTES=90;
 const MIN_STUDY_BLOCK_MINUTES=15;
@@ -216,7 +226,7 @@ function generatePlan(){
 }
 function inRange(key,v){return key>=v.start&&key<=v.end}
 function closureApplies(scope,key){return state.vacations.some(v=>inRange(key,v)&&(v.scope==="all"||v.scope===scope))}
-function isVacation(key){return closureApplies("personal",key)||closureApplies("study",key)||(state.calendarRules.sundayBlocked&&new Date(key+"T12:00:00").getDay()===0)}
+function isVacation(key){return closureApplies("personal",key)||closureApplies("study",key)||(state.calendarRules.sundayBlocked&&new Date(key+"T12:00:00Z").getUTCDay()===0)}
 function commitmentCancelled(scope,key){return state.vacations.some(v=>inRange(key,v)&&(v.scope===scope||v.scope==="all"))}
 function commitmentScope(x){return x.scope||"other"}
 function renderGeneratedPlan(){
