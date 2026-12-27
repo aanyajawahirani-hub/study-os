@@ -24,7 +24,7 @@ export default async function handler(req,res){
     if(process.env.NODE_ENV==="production")return res.status(503).json({error:"Planner AI is temporarily unavailable because request protection could not be verified."});
   }
 
-  // StudyOS uses Groq explicitly. An unrelated OPENAI_API_KEY must never change providers.
+  // StudyOS uses Groq explicitly; provider selection is not inferred from unrelated secrets.
   const apiKey=process.env.GROQ_API_KEY;
   if(!apiKey)return res.status(503).json({error:"Groq is not configured. Add GROQ_API_KEY to the server environment."});
 
