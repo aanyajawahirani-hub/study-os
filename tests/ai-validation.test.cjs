@@ -16,6 +16,7 @@ test("rejects impossible dates and invalid time windows", () => {
 test("rejects unknown action types and invalid day indexes", () => {
   assert.equal(cleanAction({type:"delete_account"}),null);
   assert.equal(cleanAction({type:"set_availability",day:7,start:"09:00",end:"10:00"}),null);
+  assert.equal(cleanAction({type:"set_availability",day:"1",start:"09:00",end:"10:00"}),null);
 });
 
 test("validates the response envelope and filters malformed actions", () => {
