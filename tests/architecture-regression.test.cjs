@@ -54,7 +54,7 @@ test("static and generated app controls do not use inline event attributes",()=>
 });
 
 test("every local script referenced by the app exists",()=>{
-  const scripts=[...html.matchAll(/<script[^>]+src=["'](\\.\\/[^"']+)["'][^>]*><\\/script>/gi)].map(match=>match[1]);
+  const scripts=[...html.matchAll(/<script[^>]+src=["']([^"']+)["'][^>]*><\/script>/gi)].map(match=>match[1]).filter(value=>value.startsWith("./"));
   assert.ok(scripts.length>0);
   for(const script of scripts)assert.equal(fs.existsSync(path.join(__dirname,"..","app",script.slice(2))),true,script);
 });
