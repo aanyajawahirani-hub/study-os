@@ -20,15 +20,13 @@ test("rejects unknown action types and invalid day indexes", () => {
   assert.equal(cleanAction({type:"set_availability",day:"1",start:"09:00",end:"10:00"}),null);
 });
 
-test("validates the response envelope and filters malformed actions", () => {
-  const result=validateAIResult({reply:"Updated.",estimateMinutes:45,actions:[
-    {type:"clear_plan"},
-    {type:"delete_everything"},
-    {type:"remove_deadline",match:"Math test"}
-  ]});
-  assert.deepEqual(result,{reply:"Updated.",estimateMinutes:45,actions:[
+test("rejects the entire response when any action is malformed", () => {
+  assert.equal(validateAIResult({reply:"Updated.",estimateMinutes:45,actions:[
+    {type:"clear_plan"},{type:"delete_everything"},{type:"remove_deadline",match:"Math test"}
+  ]}),null);
+  assert.deepEqual(validateAIResult({reply:"Updated.",estimateMinutes:45,actions:[
     {type:"clear_plan"},{type:"remove_deadline",match:"Math test"}
-  ]});
+  ]}),{reply:"Updated.",estimateMinutes:45,actions:[{type:"clear_plan"},{type:"remove_deadline",match:"Math test"}]});
 });
 
 test("rejects malformed response envelopes and out-of-range estimates", () => {
