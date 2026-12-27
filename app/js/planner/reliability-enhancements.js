@@ -5,39 +5,6 @@
   const saveSetup=$f("saveSetup"), setupModal=$f("setupModal");
   if(saveSetup)saveSetup.type="button";
 
-  window.editDeadline=function(i){
-    const x=state.deadlines?.[i]; if(!x)return;
-    $f("deadlineSubject").value=x.subject||"";
-    $f("deadlineTitle").value=x.title||"";
-    $f("deadlineDate").value=x.due||"";
-    if($f("deadlineTime"))$f("deadlineTime").value=x.dueTime||"";
-    $f("deadlineMinutes").value=Number(x.minutes)||"";
-    $f("deadlinePriority").value=x.priority||"medium";
-    const add=$f("addDeadline");
-    if(add){add.dataset.editIndex=String(i);add.textContent="SAVE DEADLINE CHANGES";}
-    $f("deadlineSubject")?.focus();
-  };
-
-  const addDeadline=$f("addDeadline");
-  if(addDeadline){
-    addDeadline.onclick=function(){
-      const subject=$f("deadlineSubject").value.trim(), title=$f("deadlineTitle").value.trim();
-      const due=$f("deadlineDate").value, dueTime=$f("deadlineTime")?.value||"";
-      const minutes=Number($f("deadlineMinutes").value), priority=$f("deadlinePriority").value;
-      if(!subject||!title||!due||!Number.isFinite(minutes)||minutes<15){
-        alert("Add the subject, deadline date, and approximate time required in minutes (15+). Deadline time is optional.");
-        return;
-      }
-      const editIndex=addDeadline.dataset.editIndex;
-      const item={subject,title,due,dueTime,minutes,priority};
-      if(editIndex!==undefined){state.deadlines[Number(editIndex)]=item;delete addDeadline.dataset.editIndex;addDeadline.textContent="ADD DEADLINE";}
-      else state.deadlines.push(item);
-      ["deadlineSubject","deadlineTitle","deadlineDate","deadlineTime","deadlineMinutes"].forEach(id=>{const el=$f(id);if(el)el.value=""});
-      $f("deadlineEstimate").textContent="Ask Academic Weapon if you want a rough estimate.";
-      saveState();generatePlan();renderPlanner();
-    };
-  }
-
   let nativeTimeProxy=null,nativeTimeCallback=null;
   function ensureNativeTimeProxy(){
     if(nativeTimeProxy)return nativeTimeProxy;
