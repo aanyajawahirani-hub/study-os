@@ -4,10 +4,10 @@ const DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturda
 const COUNTRY_ZONES={"India":"Asia/Kolkata","United States":"America/New_York","United Kingdom":"Europe/London","Australia":"Australia/Sydney","Singapore":"Asia/Singapore","United Arab Emirates":"Asia/Dubai","Canada":"America/Toronto","Japan":"Asia/Tokyo","Germany":"Europe/Berlin","France":"Europe/Paris","Brazil":"America/Sao_Paulo","China":"Asia/Shanghai","South Korea":"Asia/Seoul","New Zealand":"Pacific/Auckland","South Africa":"Africa/Johannesburg","Nepal":"Asia/Kathmandu","Bangladesh":"Asia/Dhaka","Sri Lanka":"Asia/Colombo","Malaysia":"Asia/Kuala_Lumpur","Indonesia":"Asia/Jakarta","Thailand":"Asia/Bangkok"};
 const COUNTRY_DATE_FORMAT={"India":"DD/MM/YYYY","United States":"MM/DD/YYYY","United Kingdom":"DD/MM/YYYY","Australia":"DD/MM/YYYY","Singapore":"DD/MM/YYYY","United Arab Emirates":"DD/MM/YYYY","Canada":"MM/DD/YYYY","Japan":"YYYY/MM/DD","Germany":"DD/MM/YYYY","France":"DD/MM/YYYY","Brazil":"DD/MM/YYYY","China":"YYYY/MM/DD","South Korea":"YYYY/MM/DD","New Zealand":"DD/MM/YYYY","South Africa":"DD/MM/YYYY","Nepal":"DD/MM/YYYY","Bangladesh":"DD/MM/YYYY","Sri Lanka":"DD/MM/YYYY","Malaysia":"DD/MM/YYYY","Indonesia":"DD/MM/YYYY","Thailand":"DD/MM/YYYY"};
 const TIMEZONE_LIST=(()=>{try{return Array.from(new Set(["Asia/Kolkata",...Intl.supportedValuesOf("timeZone").filter(z=>!z.startsWith("Etc/")&&!z.startsWith("Indian/")&&z!=="Asia/Calcutta")])).sort();}catch(e){return ["Asia/Kolkata","Asia/Dubai","Asia/Singapore","Asia/Tokyo","Australia/Sydney","Europe/London","Europe/Paris","Europe/Berlin","America/New_York","America/Chicago","America/Denver","America/Los_Angeles","Pacific/Auckland"];}})();
-const settingsKey="studyos-settings";
+let settingsKey="studyos-settings";
 const ONBOARDING_META_KEY="studyos_onboarding_v1";
 const ONBOARDING_ROLLOUT_AT="2026-11-26T08:00:00.000Z";
-let userSettings=JSON.parse(localStorage.getItem(settingsKey)||"null");
+let userSettings=null;
 window.studyOSNewAccount=false;
 window.studyOSOnboarding={};
 window.studyOSSaveMetadata=async function(patch){
@@ -55,7 +55,7 @@ function updateClockAndGreeting(){
 }
 
 const todayKey=()=>accountTodayKey();
-let state=JSON.parse(localStorage.getItem("studyos-state")||"null")||{deadlines:[],availability:[],activities:[],extras:[],vacations:[],exams:[],plan:[],done:[],times:[],focusSessions:[],examMeta:{},spotifyFocusLink:"",focusSound:"deep"};
+let state=window.studyOSDefaultPlannerState?window.studyOSDefaultPlannerState():{deadlines:[],availability:[],activities:[],extras:[],vacations:[],exams:[],plan:[],done:[],times:[],focusSessions:[],examMeta:{},focusSound:"deep"};
 state.examMeta=state.examMeta||{};state.focusSpotifyUrl=state.focusSpotifyUrl||state.spotifyFocusLink||"";delete state.spotifyFocusLink;state.focusSound=state.focusSound||"deep";
 state.deadlines=Array.isArray(state.deadlines)?state.deadlines:[];
 state.deadlines=state.deadlines.map(x=>({...x,dueTime:x.dueTime||""}));
@@ -73,7 +73,27 @@ state.done=Array.isArray(state.done)?state.done:[];state.pendingReviewed=Array.i
 state.times=Array.isArray(state.times)?state.times:[];
 state.focusSessions=Array.isArray(state.focusSessions)?state.focusSessions:[];
 let times=state.times||[];
-function saveState(){localStorage.setItem("studyos-state",JSON.stringify(state))}
+function hydratePlannerState(raw){
+  const defaults=window.studyOSDefaultPlannerState?window.studyOSDefaultPlannerState():{};
+  state={...defaults,...(raw&&typeof raw==="object"?raw:{})};
+  state.examMeta=state.examMeta||{};state.focusSpotifyUrl=state.focusSpotifyUrl||state.spotifyFocusLink||"";delete state.spotifyFocusLink;state.focusSound=state.focusSound||"deep";
+  state.deadlines=Array.isArray(state.deadlines)?state.deadlines.map(x=>({...x,dueTime:x.dueTime||""})):[];
+  state.availability=Array.isArray(state.availability)?state.availability:[];
+  state.activities=Array.isArray(state.activities)?state.activities.map(x=>({...x,from:x.from||x.date||"",to:x.to||x.date||"",mode:x.mode||"exact",hours:Number(x.hours)||0,day:x.day!==undefined?Number(x.day):new Date((x.date||todayKey())+"T12:00:00").getDay()})):[];
+  state.extras=Array.isArray(state.extras)?state.extras.map(x=>({...x,from:x.from||x.date||todayKey(),to:x.to||x.date||"9999-12-31",mode:x.mode||"exact",hours:Number(x.hours)||0})):[];
+  state.vacations=Array.isArray(state.vacations)?state.vacations:[];
+  state.calendarRules=state.calendarRules||{sundayBlocked:false};
+  state.dailyStudyLimitMinutes=Number.isInteger(state.dailyStudyLimitMinutes)&&state.dailyStudyLimitMinutes>=15&&state.dailyStudyLimitMinutes<=720?state.dailyStudyLimitMinutes:null;
+  state.exams=Array.isArray(state.exams)?state.exams:[];
+  state.plan=Array.isArray(state.plan)?state.plan:[];
+  state.done=Array.isArray(state.done)?state.done:[];state.pendingReviewed=Array.isArray(state.pendingReviewed)?state.pendingReviewed:[];
+  state.times=Array.isArray(state.times)?state.times:[];
+  state.focusSessions=Array.isArray(state.focusSessions)?state.focusSessions:[];
+  times=state.times;
+  window.studyOSCurrentState=state;
+  return state;
+}
+function saveState(){window.studyOSCurrentState=state;window.studyOSPersistAccountState?.(state,userSettings)}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"}[c]))}
 function iso(d){return d.toISOString().slice(0,10)}
 function addDays(s,n){return window.StudyOSSchedulingCore.addDays(s,n)}
