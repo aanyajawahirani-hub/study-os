@@ -8,7 +8,7 @@ const number = (v, min, max, integer = false) => {
   const n = Number(v);
   return Number.isFinite(n) && n >= min && n <= max && (!integer || Number.isInteger(n)) ? n : null;
 };
-const date = v => typeof v === "string" && DATE.test(v) && !Number.isNaN(Date.parse(v + "T00:00:00Z")) ? v : null;
+const date = v => { if (typeof v !== "string" || !DATE.test(v)) return null; const [y,m,d]=v.split("-").map(Number); const parsed=new Date(Date.UTC(y,m-1,d)); return parsed.getUTCFullYear()===y && parsed.getUTCMonth()===m-1 && parsed.getUTCDate()===d ? v : null; };
 const time = v => typeof v === "string" && TIME.test(v) ? v : null;
 const day = v => number(v, 0, 6, true);
 const match = v => text(v, 100);
