@@ -174,3 +174,36 @@ API
 ## Merge gate
 
 Do not merge to `main` until the account-scoped persistence work is complete, the five review observations are complete, browser-level regressions pass, and all required CI checks pass on the final branch head.
+
+
+## Callback-level review added after persistence work
+
+| Module | Event entry points | Callback behavior / dependency | Remaining risk |
+|---|---|---|---|
+| `account/profile.js` | `saveAccount` click; `signOutAccount` click; auth-ready promise | Profile save validates first name, calls `auth.updateUser`, updates in-memory profile and rerenders. Sign-out requires confirmation, calls `auth.signOut`, then navigates to auth. | Browser tests should cover save errors and sign-out state; profile fields live in Auth metadata rather than the planner-state row. |
+| `navigation/sidebar.js` | account-ready promise; sidebar toggle click | Waits for account persistence readiness, reads the account-specific collapse key, updates accessibility labels and writes the preference. | Fixed an undefined `sidebarKey` reference discovered during callback tracing. |
+| `onboarding/clock-search.js` | country/timezone focus and input; option click; outside click | Ranks suggestions, marks only selected list values valid, dispatches a change event, and closes menus on outside clicks. | Search suggestions are not the source of truth; save handler still validates country, timezone, and date format. |
+| `onboarding/clock-tutorial.js` | capture-phase document click/change; resize/scroll; clock-save and notification-success events | Controls a five-step overlay, positions it relative to target controls, and only advances after the corresponding save/success event. | Tutorial completion remains device-local by design. Capture-phase event handling needs browser coverage to ensure it never blocks unrelated controls. |
+| `onboarding/settings-modal.js` | clock-settings click; country/timezone change | Initializes inputs from account clock settings and updates timezone/date-format defaults when country changes. | Depends on account hydration before user interaction. |
+| `focus/sound-setup.js` | capture-phase click; local file change; Spotify input | Validates Spotify URL, delegates local file handling to Focus engine, persists selected source, then starts the focus timer. | Capture listener uses `stopImmediatePropagation`; browser tests should verify button behavior and no duplicate start. |
+| `focus/spotify.js` | Spotify-link click | Validates the URL, saves it to account planner state, and opens Spotify. | Popup behavior depends on browser permissions; no external playback is controlled by StudyOS. |
+| `planner/commitments-form.js` | exact/hours mode click; Add Commitment click | Switches field visibility, validates day/date/time or hours, appends commitment, saves, regenerates, and clears form fields. | Form validation and hours-only capacity interactions need browser regression coverage. |
+| `planner/deadlines.js` | Add/Save Deadline click; delegated edit action | Converts hours/minutes to workload minutes, validates date/time/workload, inserts or updates the selected deadline, saves, regenerates, and rerenders. | Existing edit mode is index-based; ensure edits remain stable when list ordering changes. |
+| `planner/holidays.js` | four Add Day Off clicks; mode changes; Sunday toggle | Factory creates scoped add handlers; date range validation precedes state mutation, save, regeneration, and rerender. | Verify all holiday scopes and overlapping closures in browser-level tests. |
+
+## Account persistence verification notes
+
+- Production migration `20261227214735_create_studyos_user_state` created `public.studyos_user_state` with a primary key and foreign key to `auth.users(id)`.
+- RLS is enabled. Four policies exist for authenticated SELECT/INSERT/UPDATE/DELETE; each checks `auth.uid() = user_id`, and UPDATE includes both `USING` and `WITH CHECK`.
+- The table is empty at the time of verification. The synthetic UUID write check failed at the foreign key because no corresponding Auth user exists; no production user data was written.
+- Supabase project checks report security, performance, and health checks completed. One unrelated security warning remains: leaked-password protection is disabled.
+- The client keeps the old global `studyos-state` and `studyos-settings` keys untouched. It offers explicit import only when the current account has no remote row; declining starts that account with its own state.
+- Focus count, custom subjects, clock settings, planner state, and sidebar collapse preference now use per-account cache keys. Notification permission and tutorial completion remain device-level settings.
+
+## Current verification boundary
+
+- Node validation suite passed after the account-state unit tests were added.
+- Playwright Chromium installation now succeeds on Ubuntu 24.04. The browser smoke job is running; its result must be checked on the final branch head.
+- Browser coverage currently checks authenticated startup, account-state upsert, Plan/Focus navigation, stylesheet availability, and uncaught runtime exceptions. It does not yet exercise all planner forms or visual screenshot diffs.
+- Live Groq, Redis, API authentication, and actual Web Push delivery are not verified. Do not claim these integrations work until a deployed non-Vercel endpoint with configured runtime secrets is available and tested.
+- This ledger remains open: all anonymous callbacks, cross-module global references, and side effects still require a complete dependency walk before merge.
