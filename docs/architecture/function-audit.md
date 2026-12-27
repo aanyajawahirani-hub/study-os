@@ -207,3 +207,20 @@ Do not merge to `main` until the account-scoped persistence work is complete, th
 - Browser coverage currently checks authenticated startup, account-state upsert, Plan/Focus navigation, stylesheet availability, and uncaught runtime exceptions. It does not yet exercise all planner forms or visual screenshot diffs.
 - Live Groq, Redis, API authentication, and actual Web Push delivery are not verified. Do not claim these integrations work until a deployed non-Vercel endpoint with configured runtime secrets is available and tested.
 - This ledger remains open: all anonymous callbacks, cross-module global references, and side effects still require a complete dependency walk before merge.
+
+
+## Additional runtime findings from Chromium
+
+- The first browser run exposed a missing local `$f` helper in the commitments form. It has been restored inside that module.
+- Browser execution then exposed `clock-settings.js` using a global `$` before the core state module loads. The module now defines its own DOM lookup helper.
+- Focus startup assumed legacy timer display elements always existed. `syncFocus` now guards optional display nodes.
+- The browser harness now serves the repository-root service worker as well as the app directory.
+- These were real runtime findings, not syntax-only issues. The corrected Playwright run must pass before browser testing can be considered complete.
+
+## Copy simplification pass
+
+- Removed repeated promotional paragraphs from Focus, Pomodoro, planner, Academic Weapon, exam setup, account setup, and progress empty states.
+- Shortened planner status messages and setup instructions.
+- Removed redundant sidebar sublabels and shortened the five-step clock tutorial.
+- Kept operational instructions that prevent scheduling mistakes, clarify notification permissions, or explain file-upload limitations.
+- Latest inspected `app/index.html` size: 42,722 bytes, down from approximately 306 KB before the JavaScript/CSS extraction and copy cleanup.
