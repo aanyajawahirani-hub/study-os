@@ -245,3 +245,19 @@ Do not merge to `main` until the account-scoped persistence work is complete, th
 ## Callback inventory counts
 
 The current static scan found DOM listener / programmatic click binding counts by module: account profile 2; AI client 10 total; app bootstrap 3; state/render 2; Focus engine 18; Pomodoro 4; routes 3; sidebar 1; clock search 4; clock settings 4; clock tutorial 8; first-run 1; settings modal 3; class schedule 24 total; commitments form 2 total; deadlines 1; planner generation 3; holidays 6; pending/history 1; sound setup 4; Spotify 1. Pure scheduling and API validation helpers have no DOM listeners. These counts are inventory aids, not proof that each callback has passed interaction testing.
+
+
+## Browser regression completion (2026-12-28)
+
+- Chromium browser smoke suite passes on branch commit `973a01c44e14181ec68e1042a8de931ebce8dc6b`.
+- Covered authenticated startup using a synthetic test session, account-state cache and mocked Supabase upserts, real sidebar navigation to Deadlines and Focus, availability setup route, deadline creation, study-window creation, daily capacity save, Focus sound-choice modal and start/pause/reset, Pomodoro start/pause/reset, stylesheet loading, and uncaught browser exceptions.
+- Result: `ok: true`, 3 account-state writes observed, Arial stylesheet computed, and zero uncaught page errors.
+- Unit/regression suite on the same commit: 34 passed, 0 failed; JavaScript syntax checks passed.
+- Browser tests use a mocked Supabase endpoint. They validate browser UI and client persistence wiring, not live Supabase, Groq, Redis, or Web Push integrations.
+
+### Browser-discovered navigation and availability defects
+
+- The route module originally used `document.querySelectorAll("[data-section]")` both to bind click listeners and to toggle active navigation state.
+- `showSection()` also writes `document.body.dataset.section`. Because the body matched that broad selector, it acquired a click listener. Any click inside a planner window then called `showSection("planner")`, which removed the active planner subpage. The route module now scopes both selectors to `button[data-section]`.
+- Removed an unconditional `[data-window-panel="availability"]{display:none!important}` rule that hid the availability setup panel.
+- The browser regression now asserts that adding a study window leaves the availability page open and that daily capacity remains editable. This caught both issues before merge.
