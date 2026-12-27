@@ -139,7 +139,11 @@ function plannerConstraintSummary(){
  return {signature,message:"Before I schedule, confirm these constraints:\n\nDeadlines and workload:\n"+deadlines+"\n\nStudy windows:\n"+windows+"\n\nSchool, tuition and class commitments:\n"+classes+"\n\nOther commitments:\n"+other+"\n\nUnavailable dates / holidays:\n"+exceptions+"\n\nExams:\n"+exams+"\n\nSunday blocked: "+(state.calendarRules?.sundayBlocked?"Yes":"No")+"\nMaximum daily study capacity: "+state.dailyStudyLimitMinutes+" minutes\nPomodoro work interval: "+sessionMinutes+" minutes\nPomodoro break: "+breakMinutes+" minutes\nAccount timezone: "+timezone+"\n\nCancel to edit anything missing or incorrect."};
 }
 function generatePlan(){
-  if(!(state.availability||[]).length){openAvailabilitySetup("Before scheduling, add your genuine study windows and daily capacity. Also record school, tuition and class timings, recurring weekly commitments, and one-off commitments in their planner sections. If a category does not apply, leave it empty. StudyOS will not assume free time.");return {ok:false,reason:"missing-availability"};}
+  const validAvailability=(state.availability||[]).filter(item=>{
+    const day=Number(item.day),start=item.start||"",end=item.end||"";
+    return item.day!==undefined&&item.day!==null&&String(item.day)!==""&&Number.isInteger(day)&&day>=0&&day<=6&&/^([01]\\d|2[0-3]):[0-5]\\d$/.test(start)&&/^([01]\\d|2[0-3]):[0-5]\\d$/.test(end)&&mins(end)>mins(start);
+  });
+  if(!validAvailability.length){openAvailabilitySetup("Before scheduling, add at least one valid study window and your daily capacity. Also record school, tuition and class timings, recurring weekly commitments, and one-off commitments in their planner sections. If a category does not apply, leave it empty. StudyOS will not assume free time.");return {ok:false,reason:"missing-availability"};}
   if(!Number.isInteger(state.dailyStudyLimitMinutes)||state.dailyStudyLimitMinutes<15){openAvailabilitySetup("Set your maximum total study time per day. Also review school, tuition and class timings, recurring weekly commitments, and one-off commitments before building the plan.");return {ok:false,reason:"missing-daily-capacity"};}
   const setup=plannerConstraintSummary();
   if(state.plannerConfirmedSignature!==setup.signature){if(!confirm(setup.message))return {ok:false,reason:"constraints-not-confirmed"};state.plannerConfirmedSignature=setup.signature;saveState();}
