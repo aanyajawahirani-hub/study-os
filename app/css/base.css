@@ -369,7 +369,6 @@ body[data-page="exceptions"] .sunday-card{
 }
 body[data-page="exceptions"] .sunday-card label{font-size:18px}
 body[data-page="exceptions"] .sunday-card input{width:20px;height:20px;accent-color:#7a4f46}
-[data-window-panel="availability"]{display:none!important}
 .focus-sound-choice{transition:transform .25s ease,border-color .25s ease,background .25s ease}
 .focus-sound-choice:hover{transform:translateX(4px)}
 .spotify-link-row{display:grid;grid-template-columns:1fr auto;gap:7px;margin-top:8px}
