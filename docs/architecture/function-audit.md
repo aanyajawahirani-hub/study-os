@@ -10,6 +10,7 @@ This document records the current module boundaries, named-function inventory, c
 ```text
 app/index.html
   ├─ auth-bootstrap.js
+  ├─ core/account-state.js       (account data loading, migration, local cache, remote upsert)
   ├─ onboarding/clock-search.js
   ├─ onboarding/clock-settings.js
   ├─ planner/scheduling-core.js       (pure functions; loaded before state)
@@ -48,7 +49,59 @@ API
 
 | Module | Named functions / helpers | Main callers and dependencies | Side effects and audit notes |
 |---|---|---|---|
-| `core/state-and-render.js` | `$`, `zonedParts`, `accountTodayKey`, `greetingForHour`, `updateClockAndGreeting`, `todayKey`, `saveState`, `esc`, `iso`, `addDays`, `mins`, `timeStr`, `renderFocusTasks`, `renderPlanner`, `updateCookingExperience`, `removeDeadline`, `removeAvailability`, `removeVacation`, `removeExam`, `removeActivity`, `removeExtra` | Shared by bootstrap, planner generation, AI actions, focus, navigation, and forms. Date arithmetic delegates to `StudyOSSchedulingCore`. | Owns the browser-global planner state and localStorage persistence. Render and delete functions update DOM/state, save, and may regenerate. Account-scoped persistence is still outstanding. |
+| `core/account-state.js` | `clone`, `studyOSAccountDataReady`, `studyOSPersistAccountState`, `studyOSSaveAccountSettings`, `studyOSDefaultPlannerState` | Loaded immediately after auth bootstrap; app bootstrap awaits `studyOSAccountDataReady`. Uses Supabase `studyos_user_state`, account-specific local cache, and the signed-in user ID. | Loads the authenticated user row, falls back only to that account's cache when offline, asks before importing legacy browser-wide state, preserves legacy keys, and serializes debounced upserts. RLS binds rows to `auth.uid()`. No live user-row write has been verified yet. |
+| `core/state-and-render.js` | `# StudyOS function architecture audit
+
+**Status: working audit ledger, not merge approval.**  
+Branch: `refactor/production-architecture`
+
+This document records the current module boundaries, named-function inventory, call paths, side effects, and unresolved risks. Anonymous event callbacks are tracked under their owning module. The audit remains open until each callback path, dependency, and browser workflow has been regression-checked.
+
+## Runtime and dependency map
+
+```text
+app/index.html
+  ├─ auth-bootstrap.js
+  ├─ core/account-state.js       (account data loading, migration, local cache, remote upsert)
+  ├─ onboarding/clock-search.js
+  ├─ onboarding/clock-settings.js
+  ├─ planner/scheduling-core.js       (pure functions; loaded before state)
+  ├─ core/state-and-render.js         (shared state, storage, render functions)
+  ├─ planner/generation-and-views.js  (one canonical planner generator)
+  ├─ ai/academic-weapon-client.js     (authenticated API client and actions)
+  ├─ planner/deadlines.js
+  ├─ planner/holidays.js
+  ├─ planner/commitments-form.js
+  ├─ navigation/routes.js
+  ├─ focus/focus-engine.js
+  ├─ focus/pomodoro.js
+  ├─ onboarding/settings-modal.js
+  ├─ onboarding/first-run.js
+  ├─ onboarding/clock-tutorial.js
+  ├─ planner/class-schedule.js
+  ├─ focus/sound-setup.js
+  ├─ focus/spotify.js
+  ├─ account/profile.js
+  ├─ navigation/sidebar.js
+  ├─ planner/pending-and-history.js
+  └─ app/bootstrap.js
+
+API
+  ├─ _lib/auth.js
+  ├─ _lib/ai-validation.js
+  ├─ _lib/push-validation.js
+  ├─ ai.js
+  ├─ config.js
+  ├─ reminders.js
+  ├─ subscribe.js
+  └─ cron.js
+```
+
+## Function inventory and call contracts
+
+| Module | Named functions / helpers | Main callers and dependencies | Side effects and audit notes |
+|---|---|---|---|
+, `zonedParts`, `accountTodayKey`, `greetingForHour`, `updateClockAndGreeting`, `todayKey`, `saveState`, `hydratePlannerState`, `esc`, `iso`, `addDays`, `mins`, `timeStr`, `renderFocusTasks`, `renderPlanner`, `updateCookingExperience`, `removeDeadline`, `removeAvailability`, `removeVacation`, `removeExam`, `removeActivity`, `removeExtra` | Shared by bootstrap, planner generation, AI actions, focus, navigation, and forms. Date arithmetic delegates to `StudyOSSchedulingCore`; account data is hydrated before first render. | Owns normalized planner state. `saveState` writes to the account-scoped persistence client rather than the old shared planner key. |
 | `planner/scheduling-core.js` | `parseDate`, `addDays`, `dayOfWeek`, `mergeWindows`, `freeSlices`, `allocateStudySessionsForDay`, `commitmentActiveOnDay`, `isDateUnavailable` | Called by state date helper, generation, and pending-work rescheduler. Also required directly by Node tests. | Pure date and scheduling functions. No DOM, storage, network, or account state. Regression tests cover date boundaries, merged windows, protected intervals, recurring commitments, holidays, insufficient capacity, and overdue work. |
 | `planner/generation-and-views.js` | `renderToday`, `buildExamTasks`, `commitmentActiveOnDay`, `protectedIntervals`, `reservedMinutesForDay`, `freeSlices`, `estimateDeadlineMinutes`, `studyWindowsForDay`, `pomodoroSessionMinutes`, `pomodoroBreakMinutes`, `openAvailabilitySetup`, `syncDailyStudyCapacityInput`, `saveDailyStudyCapacity`, `addStudyAvailability`, `plannerConstraintSummary`, `generatePlan`, `isVacation`, `commitmentCancelled`, `commitmentScope`, `renderGeneratedPlan`, `taskToken` | Called by bootstrap, explicit Build action, deadline/class/holiday changes, AI action flow, and rescheduling. Depends on shared state, account timezone, Pomodoro settings, and scheduling core. | Canonical scheduling orchestrator. Mutates plan state, saves, renders, and requests confirmation. One generator and one protected-interval implementation remain. |
 | `planner/class-schedule.js` | `openModal`, `closeModal`, `resetForm`, `renderSubjects`, `esc`, `escAttr`, `renderSlots`, `formatTime`, `openTimePicker`, `closePicker`, `renderClock`, `selectClockValue`, `pickerTo24`, `savePickedTime`, `parseScout` | Class/tuition form events; depends on state, `todayKey`, `addDays`, and planner rendering. | Edits recurring and one-off class commitments. The text helper no longer invents AM/PM or a one-hour duration. New recurring slots start with no selected weekday. |
@@ -67,7 +120,7 @@ API
 | `onboarding/clock-settings.js` | `saveClockSettings`, `openAuth`, `studyOSApiHeaders`, `enableStudyOSNotifications` | Setup modal, API clients, notification buttons, auth readiness. | Saves account metadata, authenticates API calls, registers service worker, subscribes to Web Push, and signals successful onboarding steps. |
 | `onboarding/clock-tutorial.js` | `targetFor`, `ensureLayer`, `position`, `render`, `hideOtherOnboarding`, `openStep`, `finish`, `advanceAfterCountry`, `advanceAfterTimezone`, `startIfNeeded` | Tutorial buttons, clock setup success event, notification success event. | Positions the tutorial overlay and tracks browser-local completion. It now advances only after successful setup events, not fixed network timers. |
 | `onboarding/settings-modal.js` | `openSetup` | Clock settings button. | Initializes modal inputs from account settings. |
-| `onboarding/first-run.js` | account-ready async flow | Auth readiness and onboarding modal controls. | Loads account metadata and onboarding state. It does not yet isolate planner state by account; this is a blocking persistence issue for merge. |
+| `onboarding/first-run.js` | account-ready async flow | Auth readiness and onboarding modal controls. | Loads account metadata and onboarding state. Account clock preferences are copied into the account-scoped cache; the bootstrap owns planner-state hydration. |
 | `account/profile.js` | `profileFromUser`, `renderAccount` | Account route and save/sign-out controls. | Reads and updates Supabase user metadata. |
 | `api/_lib/ai-validation.js` | `text`, `number`, `date`, `time`, `day`, `match`, `scope`, `cleanAction`, `validateAIResult` | `api/ai.js` and unit tests. | Pure allowlist/schema validation; malformed actions reject the entire AI response. |
 | `api/_lib/auth.js` | `authenticate` | AI, reminder, and subscription endpoints. | Verifies Supabase bearer tokens. |
@@ -108,15 +161,15 @@ API
 
 ## Blocking or unresolved items
 
-1. **Account-scoped persistence:** planner state, focus history/counts, reminders, and pending-review state still rely on browser localStorage in places. A second signed-in account on the same browser can see the first account's planner state. Move planner state to account-scoped Supabase storage before merge; do not paper over this with destructive localStorage clearing.
-2. **Browser end-to-end verification:** CI currently runs Node unit tests and syntax checks, not real browser interaction tests. Availability entry, class forms, navigation, AI action application, focus/Pomodoro interaction, and rescheduling still need browser-level regression coverage.
-3. **Live external integrations:** Groq requests, Supabase-authenticated API calls, Redis rate limiting, and actual Web Push delivery have not been verified with live credentials.
+1. **Account-scoped persistence:** a `studyos_user_state` table now stores `state` and `settings`, keyed by `auth.users.id`, with RLS policies for select/insert/update/delete constrained to `auth.uid()`. The client hydrates before first render, uses per-user local cache keys, and offers an explicit import prompt for legacy browser-wide planner data without deleting it. Custom subjects and focus counts are also account-keyed; reminder subscriptions/settings remain server-side Redis keys keyed by authenticated user ID. Unit tests cover two-account isolation, explicit legacy import/decline, and same-account offline fallback. A live authenticated row round-trip still needs verification.
+2. **Browser end-to-end verification:** a Playwright smoke suite and GitHub Actions workflow now exercise authenticated startup, account-state upsert, Plan/Focus navigation, and runtime exceptions. The first run failed because the default Ubuntu 26 runner is not supported by the pinned Playwright build; the workflow now uses Ubuntu 24.04. Await the corrected run and expand coverage to deadline/availability forms, scheduling, AI action application, and Focus/Pomodoro interactions.
+3. **Live external integrations:** the production Supabase table, migration history, RLS policies, and project security/performance/health checks were inspected. A direct authenticated cross-user write test was not possible without real test accounts; a synthetic UUID correctly failed the auth.users foreign key. Groq requests, deployed API authentication, Redis rate limiting, and actual Web Push delivery still require a deployed endpoint and configured runtime secrets. No deployment was attempted.
 4. **Focus/Pomodoro product contract:** Focus and Pomodoro remain separate timer state machines, although the break-duration controls now share the Pomodoro break setting. Both timers can still run simultaneously; decide whether to enforce one active timer authority.
 5. **Global coupling and programmatic handlers:** inline event attributes have been removed from static HTML and generated planner/reminder markup. Shared global bindings and some programmatic `.onclick` assignments remain. Convert these to module-owned listeners incrementally; do not remove globals until all callers are traced.
-6. **Visual regression check:** CSS was extracted in cascade order, and malformed nested style markers were removed. This needs browser screenshot comparison because moving late stylesheets into the document head can alter their order relative to dynamically injected styles.
+6. **Visual regression check:** CSS was extracted in cascade order, and malformed nested style markers were removed. Playwright checks stylesheet loading but does not yet compare screenshots against the pre-extraction UI.
 7. **Upload behavior:** exam timetable/syllabus uploads currently record filenames; they do not parse the file contents. UI copy and expectations must remain explicit until parsing is implemented.
-8. **Function callback tracing:** anonymous DOM callbacks and inline event handlers are grouped under their owner modules above. Their individual caller/dependency/side-effect review is still open.
-9. **Runtime smoke tests:** API CommonJS/ESM interop, deployed environment variables, and service-worker behavior require runtime tests beyond syntax checks.
+8. **Function callback tracing:** named functions and module-owned handlers are inventoried above. Anonymous callbacks are still grouped by owning module; a callback-by-callback dependency and side-effect ledger remains incomplete. Shared globals and programmatic `.onclick` assignments remain a refactor target.
+9. **Runtime smoke tests:** API CommonJS/ESM interop, deployed environment variables, and real service-worker push delivery require runtime tests beyond syntax checks.
 
 ## Merge gate
 
