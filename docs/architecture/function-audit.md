@@ -1,0 +1,118 @@
+# StudyOS function architecture audit
+
+**Status: working audit ledger, not merge approval.**  
+Branch: `refactor/production-architecture`
+
+This document records the current module boundaries, named-function inventory, call paths, side effects, and unresolved risks. Anonymous event callbacks are tracked under their owning module. The audit remains open until each callback path, dependency, and browser workflow has been regression-checked.
+
+## Runtime and dependency map
+
+```text
+app/index.html
+  ├─ auth-bootstrap.js
+  ├─ onboarding/clock-search.js
+  ├─ onboarding/clock-settings.js
+  ├─ planner/scheduling-core.js       (pure functions; loaded before state)
+  ├─ core/state-and-render.js         (shared state, storage, render functions)
+  ├─ planner/generation-and-views.js  (one canonical planner generator)
+  ├─ ai/academic-weapon-client.js     (authenticated API client and actions)
+  ├─ planner/deadlines.js
+  ├─ planner/holidays.js
+  ├─ planner/commitments-form.js
+  ├─ navigation/routes.js
+  ├─ focus/focus-engine.js
+  ├─ focus/pomodoro.js
+  ├─ onboarding/settings-modal.js
+  ├─ onboarding/first-run.js
+  ├─ onboarding/clock-tutorial.js
+  ├─ planner/class-schedule.js
+  ├─ focus/sound-setup.js
+  ├─ focus/spotify.js
+  ├─ account/profile.js
+  ├─ navigation/sidebar.js
+  ├─ planner/pending-and-history.js
+  └─ app/bootstrap.js
+
+API
+  ├─ _lib/auth.js
+  ├─ _lib/ai-validation.js
+  ├─ _lib/push-validation.js
+  ├─ ai.js
+  ├─ config.js
+  ├─ reminders.js
+  ├─ subscribe.js
+  └─ cron.js
+```
+
+## Function inventory and call contracts
+
+| Module | Named functions / helpers | Main callers and dependencies | Side effects and audit notes |
+|---|---|---|---|
+| `core/state-and-render.js` | `$`, `zonedParts`, `accountTodayKey`, `greetingForHour`, `updateClockAndGreeting`, `todayKey`, `saveState`, `esc`, `iso`, `addDays`, `mins`, `timeStr`, `renderFocusTasks`, `renderPlanner`, `updateCookingExperience`, `removeDeadline`, `removeAvailability`, `removeVacation`, `removeExam`, `removeActivity`, `removeExtra` | Shared by bootstrap, planner generation, AI actions, focus, navigation, and forms. Date arithmetic delegates to `StudyOSSchedulingCore`. | Owns the browser-global planner state and localStorage persistence. Render and delete functions update DOM/state, save, and may regenerate. Account-scoped persistence is still outstanding. |
+| `planner/scheduling-core.js` | `parseDate`, `addDays`, `dayOfWeek`, `mergeWindows`, `freeSlices`, `allocateStudySessionsForDay`, `commitmentActiveOnDay`, `isDateUnavailable` | Called by state date helper, generation, and pending-work rescheduler. Also required directly by Node tests. | Pure date and scheduling functions. No DOM, storage, network, or account state. Regression tests cover date boundaries, merged windows, protected intervals, recurring commitments, holidays, insufficient capacity, and overdue work. |
+| `planner/generation-and-views.js` | `renderToday`, `buildExamTasks`, `commitmentActiveOnDay`, `protectedIntervals`, `reservedMinutesForDay`, `freeSlices`, `estimateDeadlineMinutes`, `studyWindowsForDay`, `pomodoroSessionMinutes`, `pomodoroBreakMinutes`, `openAvailabilitySetup`, `syncDailyStudyCapacityInput`, `saveDailyStudyCapacity`, `addStudyAvailability`, `plannerConstraintSummary`, `generatePlan`, `isVacation`, `commitmentCancelled`, `commitmentScope`, `renderGeneratedPlan`, `taskToken` | Called by bootstrap, explicit Build action, deadline/class/holiday changes, AI action flow, and rescheduling. Depends on shared state, account timezone, Pomodoro settings, and scheduling core. | Canonical scheduling orchestrator. Mutates plan state, saves, renders, and requests confirmation. One generator and one protected-interval implementation remain. |
+| `planner/class-schedule.js` | `openModal`, `closeModal`, `resetForm`, `renderSubjects`, `esc`, `escAttr`, `renderSlots`, `formatTime`, `openTimePicker`, `closePicker`, `renderClock`, `selectClockValue`, `pickerTo24`, `savePickedTime`, `parseScout` | Class/tuition form events; depends on state, `todayKey`, `addDays`, and planner rendering. | Edits recurring and one-off class commitments. The text helper no longer invents AM/PM or a one-hour duration. New recurring slots start with no selected weekday. |
+| `planner/commitments-form.js` | local DOM helper and event handlers | Other-commitment form controls. | Saves exact-time or hours-only commitments. Day selection is now explicit rather than defaulting to Monday. |
+| `planner/deadlines.js` | `workloadMinutes`, `editDeadline`, `saveDeadline` | Deadline form and inline edit/remove controls. | Validates and mutates deadline state, then saves and requests plan regeneration. Unknown workload estimates are blocked by the planner until supplied. |
+| `planner/holidays.js` | `renderHolidayLists`, `bindHoliday` | Holiday form buttons and planner renderer. | Adds scoped closures and Sunday rules. Extracurricular scopes now render together instead of overwriting one another in the same list. |
+| `planner/pending-and-history.js` | `window.renderPlannerHistory` plus delegated click callbacks | Called by generated-plan rendering and pending/history controls. Depends on protected intervals, free slices, Pomodoro breaks, daily capacity, and account-local dates. | Reschedules unfinished blocks, keeps pending decisions, and renders history. Rescheduling now checks deadlines, current time, holidays, study windows, protected intervals, other blocks, Pomodoro spacing, and daily capacity. |
+| `ai/academic-weapon-client.js` | `estimateDeadlineWithAI`, `addMessage`, `sendChat`, `applyActions`, `prepareExamSubjects`, `buildExamSeason`, `renderReminderSection`, `saveTime`, `syncReminders`, `renderProgress` | Chat UI, deadline estimate, exam builder, reminders/progress routes. Calls authenticated `/api/ai` and `/api/reminders`. | Applies validated planner actions and saves state. No-op responses no longer regenerate the plan; explicit clear-plan actions clear and refresh instead of immediately rebuilding. |
+| `focus/focus-engine.js` | `fmt`, `syncFocus`, `setFocus`, `setCustomFocus`, `openFocus`, `closeFocus`, `finishFocusSession`, `startCompletionAlert`, `playCompletionBeep`, `toggleFocus`, `resetFocus`, `focusTasks`, `focusTaskTitle`, `renderFocusPage`, `renderFocusHistory`, `stopSound`, `setStudyOSFocusAudioFile`, `startFocusSound` | Focus modal/page controls, focus task list, sound setup. | Timer state, focus history, localStorage count, audio playback, notifications, and DOM updates. Completion alert no longer loops beeps indefinitely. Local audio object URLs are revoked and sound routing distinguishes local, Spotify, and silence. |
+| `focus/pomodoro.js` | `formatPomodoroTime`, `syncPomodoro`, `setPomoMode`, `pomoBeep`, `startPomodoro`, `pausePomodoro`, `togglePomodoro`, `resetPomodoro` | Pomodoro page controls and route entry. Scheduler reads work/break settings. | Owns a separate Pomodoro timer and cycle state. Focus timer and Pomodoro timer are still separate state machines and require a deliberate product decision. |
+| `focus/sound-setup.js` | `sync`, `openFocusSoundSetup`, `close`, `begin` | Focus page start and sound setup modal. | Chooses local/Spotify/silent source and delegates local file loading to the focus engine. |
+| `focus/spotify.js` | event callback | Spotify link control. | Validates and stores a Spotify URL, then opens it. |
+| `navigation/routes.js` | `showSection` | Sidebar/navigation buttons and planner prompts. | Changes active section/page and invokes the relevant renderer. |
+| `navigation/sidebar.js` | delegated sidebar callbacks | Sidebar controls. | Persists collapsed state and accessibility labels. |
+| `onboarding/clock-search.js` | `setupSearch`, local `render` helper | Country/timezone inputs. | Suggestion rendering and selected-value validation. |
+| `onboarding/clock-settings.js` | `saveClockSettings`, `openAuth`, `studyOSApiHeaders`, `enableStudyOSNotifications` | Setup modal, API clients, notification buttons, auth readiness. | Saves account metadata, authenticates API calls, registers service worker, subscribes to Web Push, and signals successful onboarding steps. |
+| `onboarding/clock-tutorial.js` | `targetFor`, `ensureLayer`, `position`, `render`, `hideOtherOnboarding`, `openStep`, `finish`, `advanceAfterCountry`, `advanceAfterTimezone`, `startIfNeeded` | Tutorial buttons, clock setup success event, notification success event. | Positions the tutorial overlay and tracks browser-local completion. It now advances only after successful setup events, not fixed network timers. |
+| `onboarding/settings-modal.js` | `openSetup` | Clock settings button. | Initializes modal inputs from account settings. |
+| `onboarding/first-run.js` | account-ready async flow | Auth readiness and onboarding modal controls. | Loads account metadata and onboarding state. It does not yet isolate planner state by account; this is a blocking persistence issue for merge. |
+| `account/profile.js` | `profileFromUser`, `renderAccount` | Account route and save/sign-out controls. | Reads and updates Supabase user metadata. |
+| `api/_lib/ai-validation.js` | `text`, `number`, `date`, `time`, `day`, `match`, `scope`, `cleanAction`, `validateAIResult` | `api/ai.js` and unit tests. | Pure allowlist/schema validation; malformed actions reject the entire AI response. |
+| `api/_lib/auth.js` | `authenticate` | AI, reminder, and subscription endpoints. | Verifies Supabase bearer tokens. |
+| `api/_lib/push-validation.js` | `isAllowedPushEndpoint`, `isValidPushSubscription` | Subscribe and cron endpoints; unit tests. | Restricts stored/delivered subscriptions to known browser push services and validates keys, reducing SSRF risk. |
+| `api/ai.js` | request handler | Academic Weapon client. | Authenticates, rate-limits, calls Groq, uses account timezone, and validates structured responses. Live provider requests remain unverified. |
+| `api/config.js` | request handler | Notification setup. | Returns public configuration only. |
+| `api/reminders.js` | request handler | Authenticated reminder sync. | Writes account reminder settings to Redis. |
+| `api/subscribe.js` | request handler | Authenticated browser push subscription. | Validates push endpoint and keys before Redis storage. |
+| `api/cron.js` | request handler | Scheduled workflow. | Reads account reminder settings/subscriptions and sends Web Push. Live delivery remains unverified. |
+
+## Findings fixed in this audit pass
+
+- Removed duplicate planner generator/override layers; retained one canonical `generatePlan`.
+- Removed the fake 06:00–23:00 availability fallback.
+- Added required daily study capacity and explicit day/time selection for study windows.
+- Removed Monday and 8–10 PM defaults that could silently create false availability.
+- Added full constraint confirmation, including deadlines, exams, commitments, holidays, Pomodoro settings, daily capacity, and account timezone.
+- Merged overlapping/adjacent study windows before allocation.
+- Made date arithmetic use UTC calendar operations while interpreting “today” in the account timezone.
+- Prevented today's generated or rescheduled sessions from landing in the past.
+- Made rescheduling enforce free time, daily capacity, and Pomodoro breaks.
+- Prevented short task remainders from starving later eligible work.
+- Fixed workload progress to exclude unfinished historical blocks and distinguish completed minutes.
+- Fixed recurring class text parsing so it does not invent AM/PM or one-hour durations.
+- Fixed AI-created recurring commitments so they have an active date range.
+- Fixed holiday list rendering for multiple extracurricular scopes.
+- Fixed AI no-op and clear-plan action behavior.
+- Added strict AI mode and estimate-only response validation.
+- Added authenticated Groq AI configuration and safe environment template.
+- Added push endpoint validation on both subscription and delivery paths.
+- Corrected reminder idempotency for same-day time changes and timezone clock formatting.
+- Replaced tutorial timing guesses with success events.
+- Added pure scheduling, date, AI action, push validation, architecture regression, and whole-app JavaScript syntax checks.
+
+## Blocking or unresolved items
+
+1. **Account-scoped persistence:** planner state, focus history/counts, reminders, and pending-review state still rely on browser localStorage in places. A second signed-in account on the same browser can see the first account's planner state. Move planner state to account-scoped Supabase storage before merge; do not paper over this with destructive localStorage clearing.
+2. **Browser end-to-end verification:** CI currently runs Node unit tests and syntax checks, not real browser interaction tests. Availability entry, class forms, navigation, AI action application, focus/Pomodoro interaction, and rescheduling still need browser-level regression coverage.
+3. **Live external integrations:** Groq requests, Supabase-authenticated API calls, Redis rate limiting, and actual Web Push delivery have not been verified with live credentials.
+4. **Focus/Pomodoro product contract:** Focus and Pomodoro remain separate timer state machines. The Focus screen's break controls need a decision: connect them to Pomodoro or remove the inert controls.
+5. **Inline handlers and global coupling:** inline event attributes and shared global bindings remain in the planner/focus UI. Convert them to module-owned delegated listeners incrementally; do not remove globals until all callers are traced.
+6. **Upload behavior:** exam timetable/syllabus uploads currently record filenames; they do not parse the file contents. UI copy and expectations must remain explicit until parsing is implemented.
+7. **Function callback tracing:** anonymous DOM callbacks and inline event handlers are grouped under their owner modules above. Their individual caller/dependency/side-effect review is still open.
+8. **Runtime smoke tests:** API CommonJS/ESM interop, deployed environment variables, and service-worker behavior require runtime tests beyond syntax checks.
+
+## Merge gate
+
+Do not merge to `main` until the account-scoped persistence work is complete, the five review observations are complete, browser-level regressions pass, and all required CI checks pass on the final branch head.
