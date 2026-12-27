@@ -13,7 +13,6 @@
   function begin(){
     if(typeof state!=="undefined"){state.focusSound=chosen;state.focusSpotifyUrl=spotify;if(typeof saveState==="function")saveState()}
     close();
-    if(chosen==="spotify"&&spotify)window.open(spotify,"_blank","noopener,noreferrer");
     if(typeof toggleFocus==="function"){toggleFocus();return}
 
   }
