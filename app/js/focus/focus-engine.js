@@ -1,7 +1,7 @@
 const focus={seconds:25*60,running:false,mode:25,breakMinutes:5,interval:null};
 let focusTaskIndex=0;
 function fmt(s){return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
-function syncFocus(){timerEl.textContent=fmt(focus.seconds);$("focusPageTimer")&&( $("focusPageTimer").textContent=fmt(focus.seconds));focusTimerEl.textContent=fmt(focus.seconds);focusHeaderStateEl.textContent=focus.running?"FOCUS SESSION IN PROGRESS":"Ready when you are.";focusStateEl.textContent=focus.running?"FOCUS SESSION IN PROGRESS":"Ready when you are.";focusActionEl.textContent=focus.running?"PAUSE":"START FOCUS";$("focusPageStart")&&($("focusPageStart").textContent=focus.running?"PAUSE":"START FOCUS");document.querySelectorAll("[data-focus]").forEach(b=>b.classList.toggle("active",Number(b.dataset.focus)===focus.mode));document.querySelectorAll("[data-break]").forEach(b=>b.classList.toggle("active",Number(b.dataset.break)===focus.breakMinutes))}
+function syncFocus(){if(window.studyOSPomodoro)focus.breakMinutes=Number(window.studyOSPomodoro.break)||focus.breakMinutes;timerEl.textContent=fmt(focus.seconds);$("focusPageTimer")&&( $("focusPageTimer").textContent=fmt(focus.seconds));focusTimerEl.textContent=fmt(focus.seconds);focusHeaderStateEl.textContent=focus.running?"FOCUS SESSION IN PROGRESS":"Ready when you are.";focusStateEl.textContent=focus.running?"FOCUS SESSION IN PROGRESS":"Ready when you are.";focusActionEl.textContent=focus.running?"PAUSE":"START FOCUS";$("focusPageStart")&&($("focusPageStart").textContent=focus.running?"PAUSE":"START FOCUS");document.querySelectorAll("[data-focus]").forEach(b=>b.classList.toggle("active",Number(b.dataset.focus)===focus.mode));document.querySelectorAll("[data-break]").forEach(b=>b.classList.toggle("active",Number(b.dataset.break)===focus.breakMinutes))}
 function setFocus(min){focus.mode=min;focus.seconds=min*60;focus.running=false;clearInterval(focus.interval);if($("customFocusMinutes"))$("customFocusMinutes").value="";if($("customFocusMinutesPage"))$("customFocusMinutesPage").value="";syncFocus()}
 function setCustomFocus(){const n=Math.max(5,Math.min(180,Number($("customFocusMinutes").value)||25));focus.mode=Math.round(n/5)*5;focus.seconds=focus.mode*60;focus.running=false;syncFocus()}
 function openFocus(){ $("focusModal").classList.add("open");syncFocus() }
@@ -17,7 +17,7 @@ document.querySelectorAll("[data-focus-open]").forEach(b=>b.addEventListener("cl
 document.querySelectorAll("[data-focus-close]").forEach(b=>b.addEventListener("click",closeFocus));
 document.querySelectorAll("[data-focus-reset]").forEach(b=>b.addEventListener("click",resetFocus));
 document.querySelectorAll("[data-focus-toggle]").forEach(b=>b.addEventListener("click",toggleFocus));
-document.querySelectorAll("[data-break]").forEach(b=>b.addEventListener("click",()=>{focus.breakMinutes=Number(b.dataset.break);syncFocus()}));
+document.querySelectorAll("[data-break]").forEach(b=>b.addEventListener("click",()=>{focus.breakMinutes=Number(b.dataset.break);if(window.studyOSPomodoro){window.studyOSPomodoro.break=focus.breakMinutes;window.syncPomodoro?.()}syncFocus()}));
 $("customFocusMinutes")?.addEventListener("change",setCustomFocus);
 
 function focusTasks(){return state.plan.filter(x=>x.date===todayKey()).sort((a,b)=>a.start.localeCompare(b.start)).filter(x=>!state.done.includes(x.id))}
