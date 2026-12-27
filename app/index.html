@@ -2925,7 +2925,7 @@ function generatePlan(){
     const item={title,subject,teacher,scope:title.toLowerCase().includes("school")?"school":"tuition",from,to,day,start,end,mode:"exact",location,meetingLink,repeat:whenMode==="repeating",range:selectedRange,slots:whenMode==="repeating"?activeSlots:[]};
     state.activities.push(item);saveState();generatePlan();renderPlanner();closeModal();
   };
-  $("openAddClass")?.addEventListener("dblclick",openModal);
+  
   renderSlots();renderSubjects();
 })();
 </script><script id="studyos-reliability-patch">
@@ -3511,7 +3511,7 @@ aside#appSidebar .streak b{color:var(--sidebar-text)!important}
 }
 </style>
 
-<style id="studyos-plan-date-integrity">
+<style id="studyos-plan-date-integrity-style">
 #studyos-pending-panel,#studyos-plan-history{margin-top:18px}
 .plan-status-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 2px;border-top:1px solid var(--line)}
 .plan-status-main b{display:block;font-size:12px;color:var(--ink)}
