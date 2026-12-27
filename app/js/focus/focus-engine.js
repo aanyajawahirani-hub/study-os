@@ -52,7 +52,7 @@ function startFocusSound(){
   if(state.focusSound==="silence"){$("focusSoundStatus").textContent="SILENT";return}
   if(state.focusSound==="spotify"){
     const link=state.focusSpotifyUrl||"";
-    if(/^https?:\\/\\/(open\\.)?spotify\\.com\\//i.test(link)){window.open(link,"_blank","noopener,noreferrer");$("focusSoundStatus").textContent="SPOTIFY OPENED";}
+    if(/^https?:\/\/(open\.)?spotify\.com\//i.test(link)){window.open(link,"_blank","noopener,noreferrer");$("focusSoundStatus").textContent="SPOTIFY OPENED";}
     else $("focusSoundStatus").textContent="ADD A SPOTIFY LINK";
     return;
   }
