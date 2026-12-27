@@ -153,9 +153,9 @@
       activeSlots=slots.filter(s=>s.days.length&&s.start&&s.end&&mins(s.end)>mins(s.start));
       if(!activeSlots.length)return alert("Add at least one complete repeating time slot.");
       day=activeSlots[0].days[0];start=activeSlots[0].start;end=activeSlots[0].end;
-      if(selectedRange==="term"){from=new Date().toISOString().slice(0,10);to=addDays(from,120)}
+      if(selectedRange==="term"){from=todayKey();to=addDays(from,120)}
       else if(selectedRange==="manual"){from=$("activityFrom").value;to=$("activityTo").value;if(!from||!to||to<from)return alert("Choose a valid manual date range.")}
-      else{from=new Date().toISOString().slice(0,10);to="9999-12-31"}
+      else{from=todayKey();to="9999-12-31"}
     }
     const item={title,subject,teacher,scope:title.toLowerCase().includes("school")?"school":"tuition",from,to,day,start,end,mode:"exact",location,meetingLink,repeat:whenMode==="repeating",range:selectedRange,slots:whenMode==="repeating"?activeSlots:[]};
     state.activities.push(item);saveState();generatePlan();renderPlanner();closeModal();
