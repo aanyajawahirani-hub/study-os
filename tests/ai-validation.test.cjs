@@ -45,6 +45,8 @@ test("validates updates, removals, availability and calendar rules", () => {
   assert.deepEqual(cleanAction({type:"remove_availability",day:6}),{type:"remove_availability",day:6});
   assert.deepEqual(cleanAction({type:"set_calendar_rule",sundayBlocked:true}),{type:"set_calendar_rule",sundayBlocked:true});
   assert.deepEqual(cleanAction({type:"remove_exam",match:"Science"}),{type:"remove_exam",match:"Science"});
+  assert.deepEqual(cleanAction({type:"update_exam",match:"Science",pyqCount:0,sampleCount:0,syllabusHours:0,pyqMinutes:45,sampleMinutes:90,errorMinutes:30,finalDays:0,finalMinutes:60}),{type:"update_exam",match:"Science",pyqCount:0,sampleCount:0,syllabusHours:0,pyqMinutes:45,sampleMinutes:90,errorMinutes:30,finalDays:0,finalMinutes:60});
+  assert.equal(cleanAction({type:"update_exam",match:"Science",sampleCount:201}),null);
 });
 
 test("validates activities, recurring commitments and vacation ranges", () => {
