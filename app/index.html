@@ -1301,7 +1301,7 @@ aside#appSidebar .streak b{font-size:27px!important;line-height:1.05!important;m
           <select id="extraScope"><option value="club">Club</option><option value="sport">Sport</option><option value="robotics">Robotics</option><option value="competition">Competition</option><option value="music">Music / arts</option><option value="other">Other</option></select>
           <label class="field-stack"><span>FROM DATE</span><input id="extraFrom" type="date"></label>
           <label class="field-stack"><span>TO DATE</span><input id="extraTo" type="date"></label>
-          <select id="extraDay"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option></select>
+          <select id="extraDay" required><option value="" selected disabled>Choose day</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option></select>
           <label class="field-stack exact-extra-field"><span>START TIME</span><input id="extraStart" type="time"></label>
           <label class="field-stack exact-extra-field"><span>END TIME</span><input id="extraEnd" type="time"></label>
           <label class="field-stack hours-extra-field" hidden><span>HOURS TO DEDICATE <i>PER ACTIVE DAY</i></span><input id="extraHours" type="number" min="0.25" max="12" step="0.25" placeholder="e.g. 2"></label>
