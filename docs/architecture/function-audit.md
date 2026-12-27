@@ -299,3 +299,52 @@ The current static scan found DOM listener / programmatic click binding counts b
 - Do not merge. The latest browser and validation workflows pass, but live authenticated Supabase round-trip/isolation, persistence sync-failure UX, Groq/API runtime, Redis rate limiting, Web Push delivery, visual screenshot regression, and callback-level dependency tracing remain open.
 - Branch remains 233 commits ahead of `main`, zero behind, with 46 changed files. Consolidate history and complete the five review observations before requesting merge authorization.
 - `main` remains untouched. No deployment or merge was performed.
+
+
+## Static function and side-effect sweep (2026-12-28)
+
+A fresh source scan covered all 31 JavaScript files under `app/js/` and `api/` at branch head `9940f24b2e0169ba531a8e377c18f40c3be8a1d7`. This is a source-level inventory, not a claim that every callback has been behaviorally tested.
+
+| Module | Named function declarations | Event listener registrations | Timer calls | Storage references | Fetch / Supabase query references |
+|---|---:|---:|---:|---:|---:|
+| `api/_lib/ai-validation.js` | 2 | 0 | 0 | 0 | 0 |
+| `api/_lib/auth.js` | 1 | 0 | 0 | 0 | 1 |
+| `api/_lib/push-validation.js` | 2 | 0 | 0 | 0 | 0 |
+| `api/ai.js` | 1 | 0 | 0 | 0 | 1 |
+| `api/config.js` | 1 | 0 | 0 | 0 | 0 |
+| `api/cron.js` | 0 (anonymous export) | 0 | 0 | 0 | 0 |
+| `api/reminders.js` | 0 (anonymous export) | 0 | 0 | 0 | 0 |
+| `api/subscribe.js` | 0 (anonymous export) | 0 | 0 | 0 | 0 |
+| `app/js/account/profile.js` | 2 | 2 | 0 | 0 | 0 |
+| `app/js/ai/academic-weapon-client.js` | 10 | 5 | 0 | 1 | 3 |
+| `app/js/app/bootstrap.js` | 0 | 3 | 0 | 0 | 0 |
+| `app/js/core/account-state.js` | 0 | 0 | 1 | 9 | 2 |
+| `app/js/core/auth-bootstrap.js` | 0 | 0 | 2 | 0 | 0 |
+| `app/js/core/state-and-render.js` | 18 | 2 | 1 | 0 | 1 |
+| `app/js/focus/focus-engine.js` | 18 | 18 | 1 | 2 | 0 |
+| `app/js/focus/pomodoro.js` | 8 | 4 | 1 | 0 | 0 |
+| `app/js/focus/sound-setup.js` | 4 | 4 | 0 | 0 | 0 |
+| `app/js/focus/spotify.js` | 0 | 1 | 0 | 0 | 0 |
+| `app/js/navigation/routes.js` | 1 | 3 | 0 | 0 | 0 |
+| `app/js/navigation/sidebar.js` | 0 | 1 | 0 | 2 | 0 |
+| `app/js/onboarding/clock-search.js` | 1 | 4 | 0 | 0 | 1 |
+| `app/js/onboarding/clock-settings.js` | 4 | 4 | 1 | 2 | 3 |
+| `app/js/onboarding/clock-tutorial.js` | 10 | 8 | 3 | 2 | 0 |
+| `app/js/onboarding/first-run.js` | 0 | 1 | 0 | 0 | 0 |
+| `app/js/onboarding/settings-modal.js` | 1 | 3 | 0 | 0 | 0 |
+| `app/js/planner/class-schedule.js` | 16 | 9 | 1 | 2 | 0 |
+| `app/js/planner/commitments-form.js` | 0 | 1 | 0 | 0 | 0 |
+| `app/js/planner/deadlines.js` | 3 | 1 | 0 | 0 | 0 |
+| `app/js/planner/generation-and-views.js` | 20 | 3 | 0 | 0 | 0 |
+| `app/js/planner/holidays.js` | 3 | 6 | 0 | 0 | 0 |
+| `app/js/planner/pending-and-history.js` | 0 | 1 | 0 | 0 | 0 |
+| `app/js/planner/scheduling-core.js` | 10 | 0 | 0 | 0 | 0 |
+
+### Callback and coupling conclusions
+
+- Highest event-binding density remains Focus engine (18), class schedule (9), onboarding tutorial (8), and holidays (6). These are the highest-priority callback-by-callback manual review targets.
+- Cross-module integration still relies on deliberate `window.*` exports for auth readiness, account state, planner state, Focus controls, history rendering, and deadline editing. Keep these exports until their callers are migrated; deleting them would break module boundaries.
+- Planner mutation flows converge on `saveState()`, which delegates to the debounced account persistence function. The persistence promise is currently not awaited or surfaced by `saveState()`; sync failure visibility/retry remains a required fix.
+- Focus and Pomodoro retain independent timer state machines. Their shared break preference does not prevent simultaneous active timers. This remains a product-contract decision and regression target.
+- API route handlers are a mix of ESM default exports (`ai.js`, `config.js`) and CommonJS exports (`cron.js`, `reminders.js`, `subscribe.js`). Runtime packaging/interop must be exercised in the actual hosting runtime.
+- Regex counts do not include anonymous inline callbacks as named functions, nor prove invocation order, dynamic event delegation, or all indirect references. The full callback dependency walk and visual regression remain open.
