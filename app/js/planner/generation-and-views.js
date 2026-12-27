@@ -74,14 +74,26 @@ function estimateDeadlineMinutes(x){
   return Number.isFinite(n)&&n>0?n:null;
 }
 function studyWindowsForDay(dow){
-  const preferred=(state.availability||[]).filter(x=>Number(x.day)===dow&&x.start&&x.end&&mins(x.end)>mins(x.start));
-  const windows=preferred.length?preferred:[{start:"06:00",end:"23:00",derived:true}];
-  return windows.map(x=>({start:x.start,end:x.end,derived:!!x.derived})).sort((a,b)=>mins(a.start)-mins(b.start));
+  return (state.availability||[]).filter(x=>Number(x.day)===dow&&x.start&&x.end&&mins(x.end)>mins(x.start)).map(x=>({start:x.start,end:x.end})).sort((a,b)=>mins(a.start)-mins(b.start));
 }
 const MAX_STUDY_BLOCK_MINUTES=90;
 const MIN_STUDY_BLOCK_MINUTES=15;
-const BETWEEN_BLOCKS_BUFFER_MINUTES=5;
+function pomodoroSessionMinutes(){return Math.max(MIN_STUDY_BLOCK_MINUTES,Math.min(MAX_STUDY_BLOCK_MINUTES,Number(window.studyOSPomodoro?.work)||25));}
+function pomodoroBreakMinutes(){return Math.max(0,Math.min(60,Number(window.studyOSPomodoro?.break)||5));}
+function openAvailabilitySetup(message){alert(message);showSection("planner");document.querySelector('[data-window="availability"]')?.click();}
+function plannerConstraintSummary(){
+ const windows=(state.availability||[]).map(x=>DAYS[Number(x.day)]+" "+x.start+"–"+x.end).join(", ")||"No study windows entered";
+ const classes=(state.activities||[]).map(x=>x.title||"Class/tuition").join(", ")||"None recorded";
+ const other=(state.extras||[]).map(x=>x.title||"Commitment").join(", ")||"None recorded";
+ const oneOff=(state.activities||[]).filter(x=>!x.repeat).length;
+ const signature=JSON.stringify({availability:state.availability,activities:state.activities,extras:state.extras,vacations:state.vacations,dailyStudyLimitMinutes:state.dailyStudyLimitMinutes});
+ return {signature,message:"Before I schedule, confirm these constraints:\n\nStudy windows: "+windows+"\nSchool, tuition and class entries: "+classes+"\nOther recurring commitments: "+other+"\nOne-off commitments recorded: "+oneOff+"\nMaximum daily study capacity: "+state.dailyStudyLimitMinutes+" minutes\n\nCancel to edit anything missing or incorrect."};
+}
 function generatePlan(){
+  if(!(state.availability||[]).length){openAvailabilitySetup("Add at least one genuine study window before building a plan. StudyOS will not assume a 06:00–23:00 free-time window.");return {ok:false,reason:"missing-availability"};}
+  if(!Number.isInteger(state.dailyStudyLimitMinutes)||state.dailyStudyLimitMinutes<15){openAvailabilitySetup("Set your maximum total study time per day before building a plan.");return {ok:false,reason:"missing-daily-capacity"};}
+  const setup=plannerConstraintSummary();
+  if(state.plannerConfirmedSignature!==setup.signature){if(!confirm(setup.message))return {ok:false,reason:"constraints-not-confirmed"};state.plannerConfirmedSignature=setup.signature;saveState();}
   const missingTime=(state.deadlines||[]).filter(item=>item.due&&!estimateDeadlineMinutes(item));
   if(missingTime.length){
     alert("Add an approximate total workload for each deadline before rebuilding. StudyOS will not turn that workload into daily availability.");
@@ -120,21 +132,21 @@ function generatePlan(){
     const dow=new Date(key+"T12:00:00Z").getUTCDay();if(isVacation(key))continue;
     const windows=studyWindowsForDay(dow),blocked=protectedIntervals(key,dow);
     const totalWindowMinutes=windows.reduce((sum,window)=>sum+Math.max(0,mins(window.end)-mins(window.start)),0);
-    let dailyBudget=Math.max(0,totalWindowMinutes-reservedMinutesForDay(key,dow));
+    let dailyBudget=Math.min(state.dailyStudyLimitMinutes,Math.max(0,totalWindowMinutes-reservedMinutesForDay(key,dow)));
     for(const window of windows){
       if(dailyBudget<MIN_STUDY_BLOCK_MINUTES)break;
       const slices=freeSlices(mins(window.start),mins(window.end),blocked);
       for(const slice of slices){
-        let cursor=slice[0],limit=Math.min(slice[1],cursor+dailyBudget);
+        let cursor=slice[0],limit=slice[1];
         while(cursor+MIN_STUDY_BLOCK_MINUTES<=limit&&dailyBudget>=MIN_STUDY_BLOCK_MINUTES){
           const target=remaining.find(item=>item.remaining>0&&item.due>=key);if(!target)break;
-          const duration=Math.min(target.remaining,MAX_STUDY_BLOCK_MINUTES,limit-cursor,dailyBudget);
+          const duration=Math.min(target.remaining,pomodoroSessionMinutes(),limit-cursor,dailyBudget);
           if(duration<MIN_STUDY_BLOCK_MINUTES)break;
           const id=key+"-"+timeStr(cursor)+"-"+taskToken(target);
           const block={id,date:key,start:timeStr(cursor),duration,subject:target.subject,task:target.title,kind:target.kind||"deadline"};
           if(!preservedIds.has(id))generated.push(block);
-          target.remaining-=duration;cursor+=duration+BETWEEN_BLOCKS_BUFFER_MINUTES;
-          dailyBudget=Math.max(0,dailyBudget-duration-BETWEEN_BLOCKS_BUFFER_MINUTES);
+          target.remaining-=duration;cursor+=duration+pomodoroBreakMinutes();
+          dailyBudget=Math.max(0,dailyBudget-duration);
         }
       }
     }
