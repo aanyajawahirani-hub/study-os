@@ -26,6 +26,7 @@
       const accountSettings=metadata.studyos_settings;
       if(accountSettings&&accountSettings.timezone&&accountSettings.dateFormat){
         userSettings=accountSettings;
+        window.studyOSInitialSettings=accountSettings;
         localStorage.setItem(settingsKey,JSON.stringify(accountSettings));
         window.studyOSSaveAccountSettings?.(accountSettings);
       }else if(isNewAccount){
