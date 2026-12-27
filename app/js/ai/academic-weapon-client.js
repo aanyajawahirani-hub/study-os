@@ -28,9 +28,13 @@ async function sendChat(extra){
     const r=await fetch("/api/ai",{method:"POST",headers:{...headers,"content-type":"application/json"},body:JSON.stringify(payload)});
     const data=await r.json();
     if(!r.ok)throw new Error(data.error||"AI request failed");
-    applyActions(data.actions||[]);
-    addMessage("assistant",data.reply||"Done. I updated your planner.");
-    generatePlan();renderPlanner();
+    const actions=Array.isArray(data.actions)?data.actions:[];
+    if(actions.length){
+      applyActions(actions);
+      if(!actions.some(action=>action.type==="clear_plan"))generatePlan();
+      renderPlanner();
+    }
+    addMessage("assistant",data.reply||"Done.");
   }catch(e){addMessage("assistant","I could not reach the planner AI right now. You can still add deadlines and study windows manually, and StudyOS will generate the plan locally.");}
 }
 function applyActions(actions){
