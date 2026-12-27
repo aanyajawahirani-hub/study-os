@@ -3536,4 +3536,96 @@ aside#appSidebar .streak b{color:var(--sidebar-text)!important}
   }
 }
 </style>
+
+<style id="studyos-plan-date-integrity">
+#studyos-pending-panel,#studyos-plan-history{margin-top:18px}
+.plan-status-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 2px;border-top:1px solid var(--line)}
+.plan-status-main b{display:block;font-size:12px;color:var(--ink)}
+.plan-status-main small{display:block;margin-top:5px;color:var(--muted);font-size:10px;line-height:1.5}
+.plan-status-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.plan-status-actions input{width:145px;min-width:0;padding:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:11px}
+.plan-status-actions button{border:1px solid var(--ink);background:var(--ink);color:var(--surface);padding:9px 11px;font-size:9px;font-weight:800;cursor:pointer}
+.plan-status-actions button:hover{background:var(--accent);border-color:var(--accent)}
+.plan-status-empty{padding:15px 2px;color:var(--muted);font-size:11px;line-height:1.6}
+.plan-history-list{display:grid}
+@media(max-width:620px){.plan-status-row{grid-template-columns:1fr}.plan-status-actions{justify-content:flex-start}.plan-status-actions input{flex:1}}
+</style>
+<script id="studyos-plan-date-integrity">
+(function(){
+  const $=id=>document.getElementById(id);
+  const host=document.querySelector(".generated-panel");
+  if(!host)return;
+  let pending=$("studyos-pending-panel"),history=$("studyos-plan-history");
+  if(!pending){
+    pending=document.createElement("section");
+    pending.id="studyos-pending-panel";
+    pending.className="panel";
+    pending.innerHTML='<div class="head"><b>PENDING FROM PREVIOUS DAYS</b><span id="pendingPlanCount">0 unfinished blocks</span></div><div id="pendingPlanList"></div>';
+    host.insertAdjacentElement("afterend",pending);
+  }
+  if(!history){
+    history=document.createElement("section");
+    history.id="studyos-plan-history";
+    history.className="panel";
+    history.innerHTML='<div class="head"><b>COMPLETED HISTORY</b><span id="planHistoryCount">0 completed blocks</span></div><div id="planHistoryList" class="plan-history-list"></div>';
+    pending.insertAdjacentElement("afterend",history);
+  }
+  const originalRender=window.renderGeneratedPlan||renderGeneratedPlan;
+  window.renderGeneratedPlan=function(){
+    const today=todayKey();
+    const active=(state.plan||[]).filter(x=>x.date>=today);
+    const days={};
+    active.forEach(x=>(days[x.date]??=[]).push(x));
+    const el=$("generatedPlan");
+    if(el){
+      const keys=Object.keys(days).sort();
+      el.innerHTML=keys.length?keys.map(k=>'<div class="day-label">'+new Date(k+"T12:00:00").toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"short"}).toUpperCase()+'</div>'+days[k].sort((a,b)=>a.start.localeCompare(b.start)).map(x=>'<div class="timeline-block"><time>'+esc(x.start)+'</time><div><b>'+esc(x.subject)+'</b><p>'+esc(x.task)+'</p></div><span>'+x.duration+' min</span></div>').join("")).join(""):'<div class="insight"><b>No active study blocks.</b><br>Your previous unfinished work is kept separately below. Add or rebuild your upcoming plan when you're ready.</div>';
+    }
+    const old=(state.plan||[]).filter(x=>x.date<today&&!state.done.includes(x.id)).sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start));
+    const completed=(state.plan||[]).filter(x=>x.date<today&&state.done.includes(x.id)).sort((a,b)=>b.date.localeCompare(a.date)||a.start.localeCompare(b.start));
+    const pl=$("pendingPlanList"),pc=$("pendingPlanCount");
+    if(pc)pc.textContent=old.length+" unfinished block"+(old.length===1?"":"s");
+    if(pl)pl.innerHTML=old.length?old.map(x=>'<div class="plan-status-row"><div class="plan-status-main"><b>'+esc(x.subject)+' · '+esc(x.task)+'</b><small>Originally planned '+new Date(x.date+"T12:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})+' · '+esc(x.start)+' · '+Number(x.duration||0)+' min · Pending</small></div><div class="plan-status-actions"><input type="date" min="'+today+'" value="'+today+'" aria-label="Choose a new date for '+esc(x.task)+'" data-pending-date="'+esc(x.id)+'"><button type="button" data-reschedule-plan="'+esc(x.id)+'">RESCHEDULE</button></div></div>').join(""):'<div class="plan-status-empty">Nothing pending from previous days. Unfinished work will appear here without being silently moved.</div>';
+    const hl=$("planHistoryList"),hc=$("planHistoryCount");
+    if(hc)hc.textContent=completed.length+" completed block"+(completed.length===1?"":"s");
+    if(hl)hl.innerHTML=completed.length?completed.map(x=>'<div class="plan-status-row"><div class="plan-status-main"><b>'+esc(x.subject)+' · '+esc(x.task)+'</b><small>'+new Date(x.date+"T12:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})+' · '+esc(x.start)+' · '+Number(x.duration||0)+' min · Completed</small></div></div>').join(""):'<div class="plan-status-empty">Completed blocks from previous days will be kept here.</div>';
+    const summary=$("planSummary");
+    if(summary)summary.textContent=active.length?active.length+" active blocks · "+old.length+" pending":"No active blocks · "+old.length+" pending";
+  };
+  document.addEventListener("click",function(e){
+    const b=e.target.closest("[data-reschedule-plan]");
+    if(!b)return;
+    const id=b.dataset.reschedulePlan;
+    const item=(state.plan||[]).find(x=>x.id===id);
+    const input=document.querySelector('[data-pending-date="'+CSS.escape(id)+'"]');
+    const date=input?.value||"";
+    if(!item||!date||date<todayKey()){alert("Choose today or a future date.");return}
+    item.date=date;
+    item.id=date+"-"+item.start+"-"+Math.random().toString(36).slice(2,8);
+    saveState();
+    window.renderGeneratedPlan();
+    renderToday();renderFocusTasks();renderFocusPage();
+  });
+  const baseGenerate=window.generatePlan;
+  if(typeof baseGenerate==="function"){
+    window.generatePlan=function(){
+      const before=state.plan;
+      const historical=(state.plan||[]).filter(x=>x.date<todayKey());
+      const completedIds=historical.filter(x=>state.done.includes(x.id)).map(x=>x.id);
+      baseGenerate();
+      if(state.plan!==before){
+        const fresh=state.plan||[];
+        const seen=new Set(fresh.map(x=>x.id));
+        state.plan=[...historical.filter(x=>!seen.has(x.id)),...fresh];
+        state.done=[...new Set([...(state.done||[]),...completedIds])];
+        saveState();
+        renderToday();renderFocusTasks();renderFocusPage();
+      }
+      window.renderGeneratedPlan();
+    };
+  }
+  window.renderGeneratedPlan();
+})();
+</script>
+
 </body></html>
