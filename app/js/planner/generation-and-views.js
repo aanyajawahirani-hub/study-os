@@ -63,28 +63,16 @@ function reservedMinutesForDay(key,dow){
     .reduce((sum,item)=>sum+Math.max(0,Number(item.hours)||0)*60,0);
   return Math.max(0,Math.round(academic+other));
 }
-function freeSlices(start,end,blocked){
-  const slices=[];let cursor=start;
-  blocked.forEach(b=>{if(b.start>cursor)slices.push([cursor,Math.min(b.start,end)]);cursor=Math.max(cursor,b.end)});
-  if(cursor<end)slices.push([cursor,end]);
-  return slices;
-}
+function freeSlices(start,end,blocked){return window.StudyOSSchedulingCore.freeSlices(start,end,blocked)}
 function estimateDeadlineMinutes(x){
   const n=Number(x.minutes);
   return Number.isFinite(n)&&n>0?n:null;
 }
 function studyWindowsForDay(dow){
-  const windows=(state.availability||[]).filter(x=>Number(x.day)===dow&&x.start&&x.end)
-    .map(x=>({start:mins(x.start),end:mins(x.end)}))
-    .filter(x=>Number.isFinite(x.start)&&Number.isFinite(x.end)&&x.end>x.start)
-    .sort((a,b)=>a.start-b.start);
-  const merged=windows.reduce((result,item)=>{
-    const last=result[result.length-1];
-    if(last&&item.start<=last.end)last.end=Math.max(last.end,item.end);
-    else result.push({...item});
-    return result;
-  },[]);
-  return merged.map(x=>({start:timeStr(x.start),end:timeStr(x.end)}));
+  return window.StudyOSSchedulingCore.mergeWindows(
+    (state.availability||[]).filter(item=>Number(item.day)===dow&&item.start&&item.end),
+    mins,timeStr
+  );
 }
 const MAX_STUDY_BLOCK_MINUTES=90;
 const MIN_STUDY_BLOCK_MINUTES=15;
@@ -196,29 +184,19 @@ function generatePlan(){
   const taskToken=item=>(String(item.subject||"")+"-"+String(item.title||"")).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,32)||"study";
   for(let offset=0;offset<=180;offset++){
     const key=addDays(today,offset);if(key>end)break;
-    const dow=new Date(key+"T12:00:00Z").getUTCDay();if(isVacation(key))continue;
+    const dow=window.StudyOSSchedulingCore.dayOfWeek(key);if(isVacation(key))continue;
     let windows=studyWindowsForDay(dow);
     if(key===today)windows=windows.map(window=>({start:timeStr(Math.max(mins(window.start),currentMinutes)),end:window.end})).filter(window=>mins(window.end)>mins(window.start));
     const blocked=protectedIntervals(key,dow);
     const totalWindowMinutes=windows.reduce((sum,window)=>sum+Math.max(0,mins(window.end)-mins(window.start)),0);
     let dailyBudget=Math.min(state.dailyStudyLimitMinutes,Math.max(0,totalWindowMinutes-reservedMinutesForDay(key,dow)));
-    for(const window of windows){
-      if(dailyBudget<MIN_STUDY_BLOCK_MINUTES)break;
-      const slices=freeSlices(mins(window.start),mins(window.end),blocked);
-      for(const slice of slices){
-        let cursor=slice[0],limit=slice[1];
-        while(cursor+MIN_STUDY_BLOCK_MINUTES<=limit&&dailyBudget>=MIN_STUDY_BLOCK_MINUTES){
-          const target=remaining.find(item=>item.remaining>0&&item.due>=key);if(!target)break;
-          const duration=Math.min(target.remaining,pomodoroSessionMinutes(),limit-cursor,dailyBudget);
-          if(duration<MIN_STUDY_BLOCK_MINUTES)break;
-          const id=key+"-"+timeStr(cursor)+"-"+taskToken(target);
-          const block={id,date:key,start:timeStr(cursor),duration,subject:target.subject,task:target.title,kind:target.kind||"deadline"};
-          if(!preservedIds.has(id))generated.push(block);
-          target.remaining-=duration;cursor+=duration+pomodoroBreakMinutes();
-          dailyBudget=Math.max(0,dailyBudget-duration);
-        }
-      }
-    }
+    const allocation=window.StudyOSSchedulingCore.allocateStudySessionsForDay({
+      date:key,tasks:remaining,windows,blocked,dailyBudget,
+      sessionMinutes:pomodoroSessionMinutes(),breakMinutes:pomodoroBreakMinutes(),
+      minBlockMinutes:MIN_STUDY_BLOCK_MINUTES,toMinutes:mins,formatTime:timeStr,taskToken
+    });
+    allocation.remaining.forEach((item,index)=>{remaining[index].remaining=item.remaining});
+    generated.push(...allocation.blocks.filter(block=>!preservedIds.has(block.id)));
   }
   state.plan=[...preserved,...generated.filter(item=>!preservedIds.has(item.id))];
   state.done=[...new Set([...state.done.filter(id=>preservedIds.has(id)),...completed.map(item=>item.id)])].filter(id=>state.plan.some(item=>item.id===id));
@@ -230,7 +208,7 @@ function generatePlan(){
 }
 function inRange(key,v){return key>=v.start&&key<=v.end}
 function closureApplies(scope,key){return state.vacations.some(v=>inRange(key,v)&&(v.scope==="all"||v.scope===scope))}
-function isVacation(key){return closureApplies("personal",key)||closureApplies("study",key)||(state.calendarRules.sundayBlocked&&new Date(key+"T12:00:00Z").getUTCDay()===0)}
+function isVacation(key){return window.StudyOSSchedulingCore.isDateUnavailable(key,state.vacations,state.calendarRules.sundayBlocked)}
 function commitmentCancelled(scope,key){return state.vacations.some(v=>inRange(key,v)&&(v.scope===scope||v.scope==="all"))}
 function commitmentScope(x){return x.scope||"other"}
 function renderGeneratedPlan(){
