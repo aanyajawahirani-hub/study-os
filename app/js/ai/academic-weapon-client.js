@@ -92,6 +92,8 @@ function prepareExamSubjects(){
 function buildExamSeason(){
   const rows=[...document.querySelectorAll(".exam-subject-row")].map(r=>({subject:r.querySelector(".subject-name").value.trim(),date:r.querySelector(".exam-date").value,syllabusHours:Number(r.querySelector(".exam-syllabus-hours")?.value)||0,pyqCount:Number(r.querySelector(".exam-pyq").value)||0,sampleCount:Number(r.querySelector(".exam-sample").value)||0,finalDays:Number(r.querySelector(".exam-final-days").value)||0})).filter(x=>x.subject&&x.date);
   if(!rows.length)return alert("Add at least one subject and exam date.");
+  const missingWork=rows.filter(x=>!(x.syllabusHours>0||x.pyqCount>0||x.sampleCount>0||x.finalDays>0));
+  if(missingWork.length)return alert("Add at least one workload input for each subject: "+missingWork.map(x=>x.subject).join(", ")+".");
   state.examMeta={standard:$("examStandard").value,board:$("examBoard").value,subjectCount:rows.length,timetable:$("examTimetableFile").files[0]?.name||"",syllabus:$("examSyllabusFile").files[0]?.name||""};
   state.exams=rows.map(x=>({subject:x.subject,date:x.date,syllabusHours:x.syllabusHours,pyqCount:x.pyqCount,pyqMinutes:60,sampleCount:x.sampleCount,sampleMinutes:120,errorMinutes:45,finalDays:x.finalDays,finalMinutes:60}));
   saveState();generatePlan();renderPlanner();
