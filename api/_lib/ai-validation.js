@@ -66,7 +66,8 @@ function cleanAction(a) {
       const out={type:a.type,match:m};
       if(a.subject!==undefined){out.subject=text(a.subject,80);if(!out.subject)return null;}
       if(a.date!==undefined){out.date=date(a.date);if(!out.date)return null;}
-      for(const k of ["syllabusHours","pyqCount","pyqMinutes","sampleCount","sampleMinutes","errorMinutes","finalDays","finalMinutes"]){if(a[k]!==undefined){const max=k==="finalDays"?14:(k==="pyqCount"||k==="sampleCount"?500:2000);out[k]=number(a[k],k==="syllabusHours"?0:15,max,true);if(out[k]===null)return null;}}
+      const limits={syllabusHours:[0,500],pyqCount:[0,500],pyqMinutes:[1,600],sampleCount:[0,200],sampleMinutes:[1,600],errorMinutes:[1,600],finalDays:[0,14],finalMinutes:[1,600]};
+      for(const k of Object.keys(limits)){if(a[k]!==undefined){out[k]=number(a[k],limits[k][0],limits[k][1],true);if(out[k]===null)return null;}}
       return out;
     }
     default: return null;
