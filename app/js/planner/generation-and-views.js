@@ -119,7 +119,7 @@ function addStudyAvailability(){
   state.plannerConfirmedSignature="";
   saveState();
   renderPlanner();
-  generatePlan();
+  alert("Study window saved. Add your remaining commitments and daily capacity, then build your plan when everything is ready.");
 }
 $("saveDailyStudyLimit")?.addEventListener("click",saveDailyStudyCapacity);
 $("addAvailability2")?.addEventListener("click",addStudyAvailability);
