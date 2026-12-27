@@ -31,6 +31,7 @@ const session={access_token:"browser-test-token",token_type:"bearer",expires_in:
   page.on("pageerror",error=>errors.push(error.stack||error.message));
   await page.addInitScript(({session})=>{
     localStorage.setItem("sb-oepeyvbtbjpvkmvsdxbw-auth-token",JSON.stringify(session));
+    document.addEventListener("click",event=>{window.__lastClickPath=event.composedPath().filter(node=>node instanceof Element).map(node=>({tag:node.tagName,id:node.id,class:typeof node.className==="string"?node.className:"",section:node.dataset?.section??null,cookingJump:node.dataset?.cookingJump??null}))},true);
   },{session});
   await page.route("https://oepeyvbtbjpvkmvsdxbw.supabase.co/**",async route=>{
     const request=route.request(),url=new URL(request.url());
@@ -63,7 +64,7 @@ const session={access_token:"browser-test-token",token_type:"bearer",expires_in:
     await page.locator("#availStart2").fill("18:00");
     await page.locator("#availEnd2").fill("20:00");
     await page.locator("#addAvailability2").click();
-    const capacityDiagnostic=await page.locator("#dailyStudyLimitMinutes").evaluate(el=>({page:document.body.dataset.page,section:document.querySelector("#section-planner")?.className,window:el.closest(".planner-window")?.className,form:el.closest("form")?.outerHTML.slice(0,500)||null,ancestors:(()=>{const a=[];for(let n=el;n&&a.length<7;n=n.parentElement)a.push({tag:n.tagName,id:n.id,class:n.className,display:getComputedStyle(n).display,visibility:getComputedStyle(n).visibility,rect:n.getBoundingClientRect().toJSON()});return a})()}));
+    const capacityDiagnostic=await page.locator("#dailyStudyLimitMinutes").evaluate(el=>({page:document.body.dataset.page,section:document.querySelector("#section-planner")?.className,window:el.closest(".planner-window")?.className,clickPath:window.__lastClickPath,form:el.closest("form")?.outerHTML.slice(0,500)||null,ancestors:(()=>{const a=[];for(let n=el;n&&a.length<7;n=n.parentElement)a.push({tag:n.tagName,id:n.id,class:n.className,display:getComputedStyle(n).display,visibility:getComputedStyle(n).visibility,rect:n.getBoundingClientRect().toJSON()});return a})()}));
     console.log("CAPACITY_DIAGNOSTIC",JSON.stringify(capacityDiagnostic));
     await page.locator("#dailyStudyLimitMinutes").fill("120");
     await page.locator("#saveDailyStudyLimit").click();
