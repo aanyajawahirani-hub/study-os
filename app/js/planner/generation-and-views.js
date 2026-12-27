@@ -26,14 +26,7 @@ function buildExamTasks(){
     if(syllabusMinutes>0){const d=new Date(exam);d.setUTCDate(d.getDate()-(finalDays+samples*2+pyqs+4));tasks.push({subject:ex.subject,title:"Syllabus coverage · "+ex.subject,due:iso(d),minutes:syllabusMinutes,priority:"high",kind:"syllabus"});}
   });return tasks;
 }
-function commitmentActiveOnDay(item,key,dow){
-  const from=item.from||item.date||"9999-12-31";
-  const to=item.to||item.date||from;
-  if(key<from||key>to)return false;
-  if(item.repeat&&Array.isArray(item.slots)&&item.slots.length)return item.slots.some(slot=>Array.isArray(slot.days)&&slot.days.includes(Number(dow)));
-  if(item.day!==undefined&&item.day!==null)return Number(item.day)===Number(dow);
-  return true;
-}
+function commitmentActiveOnDay(item,key,dow){return window.StudyOSSchedulingCore.commitmentActiveOnDay(item,key,dow)}
 function protectedIntervals(key,dow){
   const intervals=[];
   (state.activities||[]).forEach(item=>{
@@ -206,8 +199,6 @@ function generatePlan(){
   if(unresolved.length)addMessage("assistant","Some work could not fit before the deadline. StudyOS kept the remaining workload visible instead of inventing available time.");
   return {ok:true,generated:activeCount,unresolved:unresolved.map(item=>({subject:item.subject,title:item.title,minutes:item.remaining}))};
 }
-function inRange(key,v){return key>=v.start&&key<=v.end}
-function closureApplies(scope,key){return state.vacations.some(v=>inRange(key,v)&&(v.scope==="all"||v.scope===scope))}
 function isVacation(key){return window.StudyOSSchedulingCore.isDateUnavailable(key,state.vacations,state.calendarRules.sundayBlocked)}
 function commitmentCancelled(scope,key){return state.vacations.some(v=>inRange(key,v)&&(v.scope===scope||v.scope==="all"))}
 function commitmentScope(x){return x.scope||"other"}
