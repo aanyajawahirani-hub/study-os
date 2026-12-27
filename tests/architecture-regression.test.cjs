@@ -54,13 +54,13 @@ test("static and generated app controls do not use inline event attributes",()=>
 });
 
 test("CSS is externalized in the original cascade order",()=>{
-  assert.doesNotMatch(html,/<\\/?style\\b/i);
+  assert.doesNotMatch(html,/<\/?style\b/i);
   const links=[...html.matchAll(/<link[^>]*rel=["']stylesheet["'][^>]*href=["']([^"']+)["'][^>]*>/gi)].map(match=>match[1]);
   assert.deepEqual(links,["./css/base.css","./css/refinements.css","./css/overrides.css"]);
   for(const link of links){
-    const css=fs.readFileSync(path.join(__dirname,"..","app",link.replace(/^\\.\\//,"")),"utf8");
+    const css=fs.readFileSync(path.join(__dirname,"..","app",link.slice(2)),"utf8");
     assert.equal((css.match(/{/g)||[]).length,(css.match(/}/g)||[]).length,link);
-    assert.doesNotMatch(css,/<\\/?style\\b/i,link);
+    assert.doesNotMatch(css,/<\/?style\b/i,link);
   }
 });
 
