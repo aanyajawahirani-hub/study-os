@@ -34,7 +34,8 @@ export default async function handler(req,res){
   const message=typeof body.message==="string"?body.message.slice(0,4000):"";
   const context=body.context||{};
   const attachment=body.attachment||null;
-  const mode=typeof body.mode==="string"?body.mode:"planner";
+  if(body.mode!==undefined&&!["planner","estimate_deadline"].includes(body.mode))return res.status(400).json({error:"Unsupported AI request mode"});
+  const mode=body.mode==="estimate_deadline"?"estimate_deadline":"planner";
 
   const baseURL="https://api.groq.com/openai/v1";
   const model=process.env.GROQ_MODEL||"openai/gpt-oss-20b";
