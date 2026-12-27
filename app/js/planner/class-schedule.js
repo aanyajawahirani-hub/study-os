@@ -117,12 +117,17 @@
   $("openAddClass")?.addEventListener("click",openModal);$("closeClassSchedule")?.addEventListener("click",closeModal);$("cancelClassSchedule")?.addEventListener("click",closeModal);
   function parseScout(text){
     const t=text.toLowerCase();const title=(text.match(/^(.*?)\s+(?:every|on|at)\b/i)||[])[1]?.trim()||"";
-    const time=(text.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/i)||[]);const dayMap={sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6};
+    const time=(text.match(/\bat\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/i)||[]);const dayMap={sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6};
     const days=Object.keys(dayMap).filter(d=>t.includes(d)).map(d=>dayMap[d]);
     if(title)$("activityTitle").value=title;
     const found=subjectList.find(([n])=>title.toLowerCase().includes(n.toLowerCase()));if(found){selectedSubject=found[1];$("activitySubject").value=found[1];$("activitySubjectTrigger").textContent=found[0]}
     if(days.length){whenMode="repeating";document.querySelector('[data-class-when="repeating"]').click();slots[0].days=days}
-    if(time[1]){const h=Number(time[1]),m=Number(time[2]||0),ampm=(time[3]||"PM").toUpperCase();slots[0].start=(h%12+(ampm==="PM"?12:0)).toString().padStart(2,"0")+":"+String(m).padStart(2,"0");slots[0].end=String((h%12+(ampm==="PM"?12:0)+1)%24).padStart(2,"0")+":"+String(m).padStart(2,"0")}
+    if(time[1]&&days.length){
+      const h=Number(time[1]),m=Number(time[2]||0),ampm=(time[3]||"").toUpperCase();
+      if(!ampm){slots[0].start="";slots[0].end="";alert("I found a time without AM/PM. Please choose the correct start time and end time manually.");}
+      else if(h<1||h>12||m>59){slots[0].start="";slots[0].end="";alert("That time looks invalid. Please enter a valid time manually.");}
+      else{slots[0].start=String((h%12)+(ampm==="PM"?12:0)).padStart(2,"0")+":"+String(m).padStart(2,"0");slots[0].end="";}
+    }
     renderSlots();
   }
   $("scheduleScoutSend")?.addEventListener("click",()=>parseScout($("scheduleScoutInput").value.trim()));
