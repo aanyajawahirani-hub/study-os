@@ -22,7 +22,7 @@
     const hl=$("planHistoryList"),hc=$("planHistoryCount");if(hc)hc.textContent=completed.length+" completed block"+(completed.length===1?"":"s");
     if(hl)hl.innerHTML=completed.length?completed.map(item=>'<div class="plan-status-row"><div class="plan-status-main"><b>'+esc(item.subject)+' · '+esc(item.task)+'</b><small>'+new Date(item.date+"T12:00:00Z").toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"})+' · '+esc(item.start)+' · '+Number(item.duration||0)+' min · Completed</small></div></div>').join(""):'<div class="plan-status-empty">Completed blocks from previous days will be kept here.</div>';
     const summary=$("planSummary"),upcoming=(state.plan||[]).filter(item=>item.date>=today);if(summary)summary.textContent=upcoming.length+" upcoming blocks · "+old.length+" unfinished";
-  };;
+  };
   document.addEventListener("click",function(e){
     const open=e.target.closest("[data-open-reschedule]");
     if(open){
