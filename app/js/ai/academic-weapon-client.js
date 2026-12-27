@@ -31,7 +31,9 @@ async function sendChat(extra){
     const actions=Array.isArray(data.actions)?data.actions:[];
     if(actions.length){
       applyActions(actions);
-      if(!actions.some(action=>action.type==="clear_plan"))generatePlan();
+      if(actions.some(action=>action.type==="clear_plan")){
+        renderToday();renderGeneratedPlan();
+      }else generatePlan();
       renderPlanner();
     }
     addMessage("assistant",data.reply||"Done.");
@@ -54,7 +56,7 @@ function applyActions(actions){
     if(a.type==="add_exam"&&a.subject&&a.date)state.exams.push({subject:String(a.subject).slice(0,80),date:a.date,syllabusHours:Math.max(0,Number(a.syllabusHours)||0),pyqCount:Math.max(0,Number(a.pyqCount)||0),pyqMinutes:Math.max(15,Number(a.pyqMinutes)||60),sampleCount:Math.max(0,Number(a.sampleCount)||0),sampleMinutes:Math.max(30,Number(a.sampleMinutes)||120),errorMinutes:Math.max(15,Number(a.errorMinutes)||45),finalDays:Math.max(0,Number(a.finalDays)||0),finalMinutes:Math.max(15,Number(a.finalMinutes)||60)});
     if(a.type==="update_exam"&&a.match){const x=state.exams.find(x=>(x.subject+" "+x.date).toLowerCase().includes(String(a.match).toLowerCase()));if(x){if(a.subject)x.subject=String(a.subject).slice(0,80);if(a.date)x.date=a.date;for(const key of ["syllabusHours","pyqCount","pyqMinutes","sampleCount","sampleMinutes","errorMinutes","finalDays","finalMinutes"]){if(a[key]!==undefined)x[key]=Number(a[key]);}}}
     if(a.type==="remove_exam"&&a.match)state.exams=state.exams.filter(x=>!(x.subject+" "+x.date).toLowerCase().includes(String(a.match).toLowerCase()));
-    if(a.type==="clear_plan")state.plan=[];
+    if(a.type==="clear_plan"){state.plan=[];state.done=[];state.pendingReviewed=[];}
     if(a.type==="clear_vacations")state.vacations=[];
   });saveState();
 }
