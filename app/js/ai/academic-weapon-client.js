@@ -109,7 +109,7 @@ document.addEventListener("change",event=>{
   if(Number.isInteger(index)&&index>=0)saveTime(index,input.value);
 });
 async function syncReminders(){try{const authHeaders=await window.studyOSApiHeaders();await fetch("/api/reminders",{method:"POST",headers:{...authHeaders,"content-type":"application/json"},body:JSON.stringify({times,labels:times.map((_,index)=>"StudyOS reminder "+(index+1)),timezone:userSettings?.timezone||"Asia/Kolkata"})})}catch(e){console.warn("StudyOS reminders could not be synced:",e)}}
-function renderProgress(){const el=$("progressStats"),sessions=Number(localStorage.getItem("studyos-focus-count")||0);el.innerHTML='<div class="insight"><b>'+state.done.length+'</b><br>blocks completed</div><div class="insight"><b>'+sessions+'</b><br>focus sessions</div><div class="insight"><b>'+times.length+'</b><br>reminder slots</div>'}
+function renderProgress(){const el=$("progressStats"),sessions=Number(localStorage.getItem((window.studyOSAccountCacheKey||"studyos-account-guest")+":focus-count")||0);el.innerHTML='<div class="insight"><b>'+state.done.length+'</b><br>blocks completed</div><div class="insight"><b>'+sessions+'</b><br>focus sessions</div><div class="insight"><b>'+times.length+'</b><br>reminder slots</div>'}
 // Deadline AI estimate is opt-in. It does not alter the required time until the user chooses to use it.
   $("askDeadlineAI")?.addEventListener("click",()=>{
     const subject=$("deadlineSubject")?.value.trim()||"",title=$("deadlineTitle")?.value.trim()||"",due=$("deadlineDate")?.value||"",priority=$("deadlinePriority")?.value||"medium";
