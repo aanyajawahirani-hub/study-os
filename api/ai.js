@@ -1,5 +1,7 @@
 import { Redis } from "@upstash/redis";
 import authenticate from "./_lib/auth.js";
+import aiValidation from "./_lib/ai-validation.js";
+const { validateAIResult } = aiValidation;
 
 export default async function handler(req,res){
   if(req.method!=="POST")return res.status(405).json({error:"Method not allowed"});
@@ -104,12 +106,9 @@ When mode=estimate_deadline, return estimateMinutes as a positive approximate nu
       return res.status(502).json({error:"Planner AI returned invalid data"});
     }
 
-    if(!Array.isArray(parsed.actions))parsed.actions=[];
-    return res.status(200).json({
-      reply:String(parsed.reply||"I updated the planner.").slice(0,1000),
-      estimateMinutes:Number.isFinite(Number(parsed.estimateMinutes))?Math.max(0,Math.min(2000,Math.round(Number(parsed.estimateMinutes)))):null,
-      actions:parsed.actions.slice(0,20)
-    });
+    const validated=validateAIResult(parsed);
+    if(!validated)return res.status(502).json({error:"Planner AI returned data that did not match the required response format"});
+    return res.status(200).json(validated);
   }catch(e){
     return res.status(500).json({error:"Planner AI request failed"});
   }
