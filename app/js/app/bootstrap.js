@@ -2,7 +2,7 @@
   if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js");
   document.body.dataset.section="today";document.body.dataset.page="today";
   $("sundayBlocked").checked=!!state.calendarRules.sundayBlocked;
-  initPlannerWindows();renderToday();renderPlanner();renderProgress();renderGeneratedPlan();
+  renderToday();renderPlanner();renderProgress();renderGeneratedPlan();
   renderReminderSection();renderFocusPage();renderFocusHistory();renderHolidayLists();
   syncFocus();syncPomodoro();syncReminders();
   const cookingStage=$("cookingStage"),workStack=$("workStack");
