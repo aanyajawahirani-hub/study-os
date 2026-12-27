@@ -3875,4 +3875,66 @@ aside#appSidebar .streak b{color:var(--sidebar-text)!important}
 }
 </style>
 
+
+<style id="up-next-layout-repair">
+/* Keep the Up Next rail flat and aligned with the schedule column. */
+#section-today .today-side{
+  min-width:0!important;
+  width:100%!important;
+  box-sizing:border-box!important;
+  border-left:1px solid var(--line)!important;
+  padding-left:clamp(20px,2.2vw,34px)!important;
+  background:transparent!important;
+}
+#section-today .today-side .side-section{
+  display:block!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  box-sizing:border-box!important;
+  padding:0 0 22px!important;
+  margin:0!important;
+  border:0!important;
+  border-bottom:1px solid var(--line)!important;
+  border-radius:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  background:transparent!important;
+}
+#section-today .today-side .section-line{
+  display:flex!important;
+  width:100%!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+  margin:0!important;
+  padding:0 0 12px!important;
+  border:0!important;
+  border-bottom:1px solid var(--line)!important;
+}
+#section-today .today-side #upNext{
+  width:100%!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+  padding:0!important;
+  margin:0!important;
+}
+#section-today .today-side .side-empty{
+  display:block!important;
+  width:100%!important;
+  box-sizing:border-box!important;
+  margin:0!important;
+  padding:18px 0 8px!important;
+  border:0!important;
+  background:transparent!important;
+  font-size:13px!important;
+  line-height:1.65!important;
+}
+@media(max-width:900px){
+  #section-today .today-side{
+    border-left:0!important;
+    border-top:1px solid var(--line)!important;
+    padding:24px 0 0!important;
+  }
+}
+</style>
 </body></html>
