@@ -51,8 +51,10 @@ function cleanAction(a) {
     }
     case "add_extra": {
       const title=text(a.title,100),d=day(a.day),start=time(a.start),end=time(a.end);
-      if(!title||d===null||!start||!end||start>=end)return null;
-      return {type:a.type,title,scope:scope(a.scope),day:d,start,end,note:text(a.note||"",120)||""};
+      const hasRange=a.from!==undefined||a.to!==undefined;
+      const from=hasRange?date(a.from):null,to=hasRange?date(a.to):null;
+      if(!title||d===null||!start||!end||start>=end||(hasRange&&(!from||!to||to<from)))return null;
+      return {type:a.type,title,scope:scope(a.scope),day:d,start,end,note:text(a.note||"",120)||"",...(hasRange?{from,to}:{})};
     }
     case "clear_vacations": case "clear_plan": return {type:a.type};
     case "set_calendar_rule": return typeof a.sundayBlocked==="boolean"?{type:a.type,sundayBlocked:a.sundayBlocked}:null;
