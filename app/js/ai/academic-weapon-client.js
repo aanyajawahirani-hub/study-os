@@ -21,7 +21,7 @@ function addMessage(role,text){const c=$("chat"),d=document.createElement("div")
 async function sendChat(extra){
   const input=$("chatInput"),msg=(extra||input.value).trim();if(!msg&&!pendingAttachment)return;
   if(!extra)input.value="";addMessage("user",msg||"I uploaded my schedule.");
-  const payload={message:msg,context:{deadlines:state.deadlines,availability:state.availability,activities:state.activities,extras:state.extras,vacations:state.vacations,exams:state.exams},attachment:pendingAttachment||null};
+  const payload={message:msg,context:{deadlines:state.deadlines,availability:state.availability,activities:state.activities,extras:state.extras,vacations:state.vacations,exams:state.exams,calendarRules:state.calendarRules,dailyStudyLimitMinutes:state.dailyStudyLimitMinutes,timezone:userSettings?.timezone||"Asia/Kolkata"},attachment:pendingAttachment||null};
   pendingAttachment=null;$("fileStatus").textContent="Nothing attached";
   try{
     const headers=await window.studyOSApiHeaders();
@@ -43,12 +43,12 @@ function applyActions(actions){
     if(a.type==="set_vacation"&&a.start&&a.end)state.vacations.push({start:a.start,end:a.end,scope:a.scope||"personal"});
     if(a.type==="remove_vacation"&&a.match)state.vacations=state.vacations.filter(x=>!(x.start+" "+x.end+" "+x.scope).toLowerCase().includes(String(a.match).toLowerCase()));
     if(a.type==="add_activity"&&a.title&&a.date&&a.start&&a.end)state.activities.push({title:String(a.title).slice(0,100),scope:a.scope||"other",date:a.date,start:a.start,end:a.end,location:String(a.location||"").slice(0,120)});
-    if(a.type==="remove_activity"&&a.match)state.activities=state.activities.filter(x=>!(x.title+" "+x.date).toLowerCase().includes(String(a.match).toLowerCase()));
+    if(a.type==="remove_activity"&&a.match)state.activities=state.activities.filter(x=>!(x.title+" "+(x.date||"")+" "+(x.from||"")+" "+(x.to||"")).toLowerCase().includes(String(a.match).toLowerCase()));
     if(a.type==="add_extra"&&a.title&&a.start&&a.end&&a.day!==undefined)state.extras.push({title:String(a.title).slice(0,100),scope:a.scope||"other",day:Number(a.day),start:a.start,end:a.end,note:String(a.note||"").slice(0,120)});
     if(a.type==="remove_extra"&&a.match)state.extras=state.extras.filter(x=>!(x.title+" "+x.day).toLowerCase().includes(String(a.match).toLowerCase()));
     if(a.type==="set_calendar_rule"&&a.sundayBlocked!==undefined){state.calendarRules.sundayBlocked=!!a.sundayBlocked}
     if(a.type==="add_exam"&&a.subject&&a.date)state.exams.push({subject:String(a.subject).slice(0,80),date:a.date,syllabusHours:Math.max(0,Number(a.syllabusHours)||0),pyqCount:Math.max(0,Number(a.pyqCount)||0),pyqMinutes:Math.max(15,Number(a.pyqMinutes)||60),sampleCount:Math.max(0,Number(a.sampleCount)||0),sampleMinutes:Math.max(30,Number(a.sampleMinutes)||120),errorMinutes:Math.max(15,Number(a.errorMinutes)||45),finalDays:Math.max(0,Number(a.finalDays)||0),finalMinutes:Math.max(15,Number(a.finalMinutes)||60)});
-    if(a.type==="update_exam"&&a.match){const x=state.exams.find(x=>(x.subject+" "+x.date).toLowerCase().includes(String(a.match).toLowerCase()));if(x){if(a.subject)x.subject=String(a.subject).slice(0,80);if(a.date)x.date=a.date;if(a.pyqCount!==undefined)x.pyqCount=Math.max(0,Number(a.pyqCount)||0);if(a.sampleCount!==undefined)x.sampleCount=Math.max(0,Number(a.sampleCount)||0);if(a.finalDays!==undefined)x.finalDays=Math.max(0,Number(a.finalDays)||0);}}
+    if(a.type==="update_exam"&&a.match){const x=state.exams.find(x=>(x.subject+" "+x.date).toLowerCase().includes(String(a.match).toLowerCase()));if(x){if(a.subject)x.subject=String(a.subject).slice(0,80);if(a.date)x.date=a.date;for(const key of ["syllabusHours","pyqCount","pyqMinutes","sampleCount","sampleMinutes","errorMinutes","finalDays","finalMinutes"]){if(a[key]!==undefined)x[key]=Number(a[key]);}}}
     if(a.type==="remove_exam"&&a.match)state.exams=state.exams.filter(x=>!(x.subject+" "+x.date).toLowerCase().includes(String(a.match).toLowerCase()));
     if(a.type==="clear_plan")state.plan=[];
     if(a.type==="clear_vacations")state.vacations=[];
