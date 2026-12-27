@@ -24,7 +24,8 @@ async function sendChat(extra){
   const payload={message:msg,context:{deadlines:state.deadlines,availability:state.availability,activities:state.activities,extras:state.extras,vacations:state.vacations,exams:state.exams},attachment:pendingAttachment||null};
   pendingAttachment=null;$("fileStatus").textContent="Nothing attached";
   try{
-    const r=await fetch("/api/ai",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});
+    const headers=await window.studyOSApiHeaders();
+    const r=await fetch("/api/ai",{method:"POST",headers:{...headers,"content-type":"application/json"},body:JSON.stringify(payload)});
     const data=await r.json();
     if(!r.ok)throw new Error(data.error||"AI request failed");
     applyActions(data.actions||[]);
