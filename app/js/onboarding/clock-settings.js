@@ -54,7 +54,6 @@ window.studyOSAuthReady.then(user=>{
   if(typeof syncReminders==="function")syncReminders();
 });
 function openAuth(){location.replace("/auth/")}
-function requireAuth(){return !!authUser}
 $("notificationSkip")?.addEventListener("click",()=>{$("notificationModal").classList.remove("open")});
 
 async function studyOSApiHeaders(){
@@ -68,7 +67,6 @@ async function studyOSApiHeaders(){
   window.studyOSApiHeaders=studyOSApiHeaders;
 async function enableStudyOSNotifications(button){
   if(!button||button.disabled)return;
-  const original=button.textContent;
   button.disabled=true;
   const status=$("notificationStatus");
   const report=(message)=>{if(status)status.textContent=message;};
