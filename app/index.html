@@ -250,8 +250,8 @@
     <div class="schedule-empty-state">
       <div>
         <span class="schedule-empty-kicker">YOUR TIMETABLE</span>
-        <h2>Build your real-world schedule.</h2>
-        <p>Add school, tuition, coaching, classes, or any recurring academic commitment. StudyOS will use the exact times you give it as hard calendar constraints.</p>
+        <h2>Your timetable.</h2>
+        <p>Add recurring school, tuition and class times.</p>
       </div>
       <button class="dark-btn add-class-launch" id="openAddClass" type="button"><span>＋</span> ADD CLASS</button>
     </div>
@@ -262,7 +262,7 @@
     <section class="planner-window" data-window-panel="extras">
       <div class="panel page-panel extras-engine">
         <div class="head"><b>YOUR OTHER COMMITMENTS</b><span>Extracurriculars · clubs · sports · competitions · etc.</span></div>
-        <p class="page-lede schedule-lede">Anything outside academics that still consumes real time belongs here. Give it a date range, then choose whether its timing is fixed or whether StudyOS only needs to reserve a number of hours.</p>
+        <p class="page-lede schedule-lede">Add activities with fixed times or daily time requirements.</p>
         <div class="schedule-mode-row">
           <button type="button" class="schedule-mode active" data-extra-time="exact">EXACT TIME</button>
           <button type="button" class="schedule-mode" data-extra-time="hours">NO SPECIFIC TIME</button>
@@ -329,7 +329,7 @@
     <div class="head"><b>YOUR ACTUAL STUDY PLAN</b><span id="planSummary">Waiting for your inputs</span></div>
     <div id="generatedPlan" class="timeline"></div>
   </section>
-</section><section id="section-syllabus" class="section"><div class="panel"><div class="head"><b>SYLLABUS</b><span>Track what remains</span></div><div class="insight"><b>No syllabus has been added yet.</b><br>Add subjects and chapters when you want StudyOS to track coverage. Nothing is pre-filled.</div></div></section><section id="section-reminders" class="section"><div class="panel"><div class="head"><b>REMINDERS</b><span>Up to 10/day</span></div><div id="reminderSectionSlots"></div><div class="insight">Reminder slots are synced from the Today view. Push notifications require browser permission and your notification keys to be configured.</div></div></section><section id="section-progress" class="section"><div class="panel"><div class="head"><b>PROGRESS</b><span>Real activity only</span></div><div class="insight">Completed study blocks and focus sessions appear here.</div><div id="progressStats" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px"></div></div></section>
+</section><section id="section-syllabus" class="section"><div class="panel"><div class="head"><b>SYLLABUS</b><span>Track what remains</span></div><div class="insight">No syllabus yet. Add subjects and chapters to track coverage.</div></div></section><section id="section-reminders" class="section"><div class="panel"><div class="head"><b>REMINDERS</b><span>Up to 10/day</span></div><div id="reminderSectionSlots"></div><div class="insight">Set reminder times on the Today page. Enable browser notifications to receive them.</div></div></section><section id="section-progress" class="section"><div class="panel"><div class="head"><b>PROGRESS</b><span>Real activity only</span></div><div class="insight">Completed study blocks and focus sessions appear here.</div><div id="progressStats" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px"></div></div></section>
 <section id="section-account" class="section">
   <div class="account-heading"><div><div class="eyebrow">YOUR STUDYOS IDENTITY</div><h2 class="page-title">My <em>account.</em></h2></div><div class="account-avatar" id="accountAvatar" aria-hidden="true">S</div></div>
   <div class="account-layout">
@@ -339,7 +339,7 @@
         <label class="account-field"><span>LAST NAME</span><input id="accountLastName" maxlength="80" autocomplete="family-name" placeholder="Last name"></label>
         <label class="account-field account-full"><span>EMAIL ADDRESS</span><input id="accountEmail" type="email" readonly aria-readonly="true"></label>
       </div>
-      <p class="account-note">Your email is supplied by your sign-in provider and cannot be changed here.</p>
+      
     </section>
     <section class="panel account-panel"><div class="head"><b>ACADEMIC PROFILE</b><span>EDITABLE</span></div>
       <div class="account-fields">
@@ -353,14 +353,14 @@
       <div class="account-provider"><span class="account-provider-mark">✓</span><div><b id="accountProvider">Signed in</b><small>Your StudyOS account is connected.</small></div></div>
       <div class="account-actions"><button class="dark-btn" id="saveAccount" type="button">SAVE CHANGES</button><button class="account-signout" id="signOutAccount" type="button">SIGN OUT</button></div>
       <p class="account-status" id="accountStatus" role="status" aria-live="polite"></p>
-      <p class="account-note">Your profile is saved to your StudyOS account. Clock and timezone settings remain available through Clock Settings on the dashboard.</p>
+      
     </section>
   </div>
 </section></section></main><div class="modal auth-modal" id="authModal">
   <div class="focuscard auth-card">
     <div class="eyebrow">STUDYOS</div>
-    <h2>Sign up before you cook.</h2>
-    <p>Create your StudyOS account to save your schedule, exams, focus history and AI changes. You can still explore every screen before signing up.</p>
+    <h2>Save your StudyOS workspace.</h2>
+    <p>Create an account to save your plan, exams and focus history.</p>
     <div id="googleButtonWrap">
       <button id="googleSignup" class="google-signup" type="button">CONTINUE WITH GOOGLE</button>
       <div id="googleRenderButton" class="google-render-button" hidden></div>
@@ -383,7 +383,7 @@
       <div class="setup-field"><label for="setupDateFormat">DATE FORMAT</label><select id="setupDateFormat"><option>DD/MM/YYYY</option><option>MM/DD/YYYY</option><option>YYYY/MM/DD</option></select></div>
     </div>
     <button class="dark-btn setup-save" id="saveSetup">SAVE SETTINGS</button>
-    <div class="schedule-note">Country sets the default timezone and date format. You can change these later.</div>
+    
   </div>
 </div>
 <script src="./js/onboarding/clock-settings.js"></script>
@@ -391,9 +391,9 @@
   <div class="focuscard setup-card">
     <div class="eyebrow">ONE LAST SETUP</div>
     <h2>Let StudyOS keep time for you.</h2>
-    <p>Notifications can remind you when a study block is due, when a focus session ends, and when your scheduled reminders fire.</p>
+    <p>Get alerts for study blocks, focus sessions and reminders.</p>
     <div class="notification-preview"><span>STUDYOS</span><b>Study block coming up</b><small>Your next planned block is ready.</small></div>
-    <div class="schedule-note">Your browser will ask for notification permission only after you press the button. Browsers require that permission request to come from a user action.</div>
+    <div class="schedule-note">Your browser will request permission when you enable notifications.</div>
     <p class="notification-status" id="notificationStatus" role="status" aria-live="polite"></p>
     <div class="notification-actions"><button class="dark-btn" id="notificationEnable" type="button">ENABLE NOTIFICATIONS</button><button class="btn" id="notificationSkip" type="button">NOT NOW</button></div>
   </div>
