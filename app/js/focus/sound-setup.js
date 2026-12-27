@@ -15,8 +15,7 @@
     close();
     if(chosen==="spotify"&&spotify)window.open(spotify,"_blank","noopener,noreferrer");
     if(typeof toggleFocus==="function"){toggleFocus();return}
-    const F=window.__studyOSFocusFallback;
-    if(F){F.running=true;clearInterval(F.timer);F.timer=setInterval(()=>{F.seconds--;if(F.seconds<=0){F.seconds=0;F.running=false;clearInterval(F.timer)}window.__studyOSFocusSync?.()},1000);window.__studyOSFocusSync?.()}
+
   }
   window.openFocusSoundSetup=openFocusSoundSetup;
   document.addEventListener("click",function(e){
@@ -34,11 +33,5 @@
   },true);
   $("focusSoundSetupSpotify")?.addEventListener("input",function(){spotify=this.value.trim()},true);
   modal?.addEventListener("click",e=>{if(e.target===modal)close()});
-  window.__studyOSFocusSync=function(){
-    const F=window.__studyOSFocusFallback;if(!F)return;
-    const t=String(Math.floor(F.seconds/60)).padStart(2,"0")+":"+String(F.seconds%60).padStart(2,"0");
-    ["focusPageTimer","focusTimer"].forEach(id=>{const x=$(id);if(x)x.textContent=t});
-    const b=$("focusPageStart");if(b)b.textContent=F.running?"PAUSE":"START FOCUS";
-    const m=$("focusAction");if(m)m.textContent=F.running?"PAUSE":"START FOCUS";
-  };
+
 })();
