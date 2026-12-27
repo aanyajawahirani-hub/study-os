@@ -4,23 +4,6 @@
 
   /* Clock onboarding is now handled by the guided tutorial below. */
 
-  /* Academic commitment: ONCE vs REPEATING is now functional. */
-  document.querySelectorAll("[data-activity-mode]").forEach(b=>b.addEventListener("click",()=>{
-    document.querySelectorAll("[data-activity-mode]").forEach(x=>x.classList.toggle("active",x===b));
-    const repeat=b.dataset.activityMode==="repeating";
-    const day=$f("activityDay");
-    if(day)day.hidden=!repeat;
-  }));
-  /* Exact time vs hours-only is explicit and never validates the hidden mode. */
-  document.querySelectorAll("[data-activity-time]").forEach(b=>b.addEventListener("click",()=>{
-    document.querySelectorAll("[data-activity-time]").forEach(x=>x.classList.toggle("active",x===b));
-    const exact=b.dataset.activityTime==="exact";
-    document.querySelectorAll(".exact-time-field").forEach(x=>x.hidden=!exact);
-    const hours=$f("activityHours");
-    if(hours?.closest(".hours-field"))hours.closest(".hours-field").hidden=exact;
-    const hint=$f("activityTimeHint");
-    if(hint)hint.textContent=exact?"Exact interval is protected on the calendar.":"No clock time required. StudyOS reserves only the hours-per-active-day.";
-  }));
   document.querySelectorAll("[data-extra-time]").forEach(b=>b.addEventListener("click",()=>{
     document.querySelectorAll("[data-extra-time]").forEach(x=>x.classList.toggle("active",x===b));
     const exact=b.dataset.extraTime==="exact";
@@ -58,17 +41,8 @@
 
   /* Feature controls remain usable without an account. Auth is optional. */
   /* Make the Academic Weapon feel like an actual command surface. */
-  const aiTitle=$f("plannerPageTitle");
-  if(aiTitle)aiTitle.innerHTML="YOUR <em>ACADEMIC WEAPON.</em>";
-  const aiLede=$f("plannerPageLede");
-  if(aiLede)aiLede.textContent="Let’s make your new schedule so that you actually cook in your exams. Ask me to change your schedule directly instead of doing it manually. Let me know when you have holidays or miss a deadline, and I’ll reschedule around them.";
-
   /* Exam metadata is visibly mandatory in the manual flow, while uploads remain optional. */
-  $f("prepareExamSubjects")?.addEventListener("click",()=>{
-    if(!$f("examStandard").value)return alert("Choose your standard / class first.");
-    if(!$f("examBoard").value)return alert("Choose your board of education first.");
-    if(!Number($f("examSubjectCount").value))return alert("Add the number of subjects first.");
-  });
+
 
   /* Stronger Sunday copy without changing the planner's AI identity. */
   const sunday=$f("sundayBlocked");
