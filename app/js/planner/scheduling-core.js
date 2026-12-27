@@ -3,17 +3,19 @@
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   if(root)root.StudyOSSchedulingCore=api;
 })(typeof window!=="undefined"?window:globalThis,function(){
+  function parseDate(dateString){
+    if(typeof dateString!=="string"||!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateString))throw new TypeError("A valid ISO date is required.");
+    const [year,month,day]=dateString.split("-").map(Number);
+    const date=new Date(Date.UTC(year,month-1,day,12));
+    if(date.getUTCFullYear()!==year||date.getUTCMonth()!==month-1||date.getUTCDate()!==day)throw new TypeError("A valid ISO date is required.");
+    return date;
+  }
   function addDays(dateString,offset){
-    const date=new Date(dateString+"T12:00:00Z");
-    if(!Number.isFinite(date.getTime()))throw new TypeError("A valid ISO date is required.");
+    const date=parseDate(dateString);
     date.setUTCDate(date.getUTCDate()+Number(offset||0));
     return date.toISOString().slice(0,10);
   }
-  function dayOfWeek(dateString){
-    const date=new Date(dateString+"T12:00:00Z");
-    if(!Number.isFinite(date.getTime()))throw new TypeError("A valid ISO date is required.");
-    return date.getUTCDay();
-  }
+  function dayOfWeek(dateString){return parseDate(dateString).getUTCDay();}
   function mergeWindows(windows,toMinutes,formatTime){
     const normalized=(windows||[]).map(window=>({start:toMinutes(window.start),end:toMinutes(window.end)}))
       .filter(window=>Number.isFinite(window.start)&&Number.isFinite(window.end)&&window.end>window.start)
@@ -45,7 +47,7 @@
       for(const slice of slices){
         let cursor=slice[0],limit=slice[1];
         while(cursor+minBlockMinutes<=limit&&budget>=minBlockMinutes){
-          const target=remaining.find(task=>task.remaining>0&&task.due>=date);
+          const target=remaining.find(task=>task.remaining>=minBlockMinutes&&task.due>=date);
           if(!target)break;
           const duration=Math.min(target.remaining,sessionMinutes,limit-cursor,budget);
           if(duration<minBlockMinutes)break;
