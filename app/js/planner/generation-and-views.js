@@ -131,7 +131,7 @@ function plannerConstraintSummary(){
   return (item.title||"Commitment")+" · "+(item.from||"date missing")+" to "+(item.to||item.from||"date missing")+" · "+(DAYS[Number(item.day)]||"day not set")+" · "+schedule;
  }).join("\n")||"None recorded";
  const exceptions=(state.vacations||[]).map(item=>(item.start||"date missing")+" to "+(item.end||item.start||"date missing")).join("\n")||"None recorded";
- const exams=(state.exams||[]).map(item=>(item.subject||"Exam")+" · "+(item.date||"date missing")).join("\n")||"None recorded";
+ const exams=(state.exams||[]).map(item=>(item.subject||"Exam")+" · "+(item.date||"date missing")+" · syllabus "+(Number(item.syllabusHours)||0)+"h · PYQs "+(Number(item.pyqCount)||0)+" · sample papers "+(Number(item.sampleCount)||0)+" · final revision "+(Number(item.finalDays)||0)+"d").join("\n")||"None recorded";
  const deadlines=(state.deadlines||[]).map(item=>(item.subject||"Subject")+" · "+(item.title||"Deadline")+" · due "+(item.due||"date missing")+" · "+(Number(item.minutes)>0?Number(item.minutes)+" workload minutes":"workload not estimated")+" · "+(item.priority||"medium")+" priority").join("\n")||"None recorded";
  const timezone=userSettings?.timezone||"Asia/Kolkata";
  const sessionMinutes=pomodoroSessionMinutes(),breakMinutes=pomodoroBreakMinutes();
@@ -145,6 +145,8 @@ function generatePlan(){
   });
   if(!validAvailability.length){openAvailabilitySetup("Before scheduling, add at least one valid study window and your daily capacity. Also record school, tuition and class timings, recurring weekly commitments, and one-off commitments in their planner sections. If a category does not apply, leave it empty. StudyOS will not assume free time.");return {ok:false,reason:"missing-availability"};}
   if(!Number.isInteger(state.dailyStudyLimitMinutes)||state.dailyStudyLimitMinutes<15){openAvailabilitySetup("Set your maximum total study time per day. Also review school, tuition and class timings, recurring weekly commitments, and one-off commitments before building the plan.");return {ok:false,reason:"missing-daily-capacity"};}
+  const examsWithoutWorkload=(state.exams||[]).filter(item=>!(Number(item.syllabusHours)>0||Number(item.pyqCount)>0||Number(item.sampleCount)>0||Number(item.finalDays)>0));
+  if(examsWithoutWorkload.length){alert("Add at least one workload input for each exam subject: syllabus hours, PYQs, sample papers, or final revision days.");showSection("exams");return {ok:false,reason:"missing-exam-workload"};}
   const setup=plannerConstraintSummary();
   if(state.plannerConfirmedSignature!==setup.signature){if(!confirm(setup.message))return {ok:false,reason:"constraints-not-confirmed"};state.plannerConfirmedSignature=setup.signature;saveState();}
   const missingTime=(state.deadlines||[]).filter(item=>item.due&&!estimateDeadlineMinutes(item));
