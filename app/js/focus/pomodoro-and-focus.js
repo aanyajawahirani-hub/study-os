@@ -5,24 +5,6 @@
   const saveSetup=$("saveSetup");
   if(saveSetup)saveSetup.type="button";
 
-  const cooking=$("cookingPrimaryAction");
-  if(cooking)cooking.onclick=function(){
-    if(typeof state==="undefined")return;
-    if(!state.deadlines.length){showSection("deadlines");setTimeout(()=>$("deadlineSubject")?.focus(),60);return}
-    const missing=state.deadlines.some(x=>!Number(x.minutes)||Number(x.minutes)<=0);
-    if(missing){showSection("deadlines");return}
-    generatePlan();showSection("plan");
-  };
-
-  document.querySelectorAll("[data-page-focus]").forEach(b=>b.addEventListener("click",function(){
-    if(typeof setFocus==="function"){setFocus(Number(this.dataset.pageFocus));if(typeof renderFocusPage==="function")renderFocusPage();arguments[0]?.stopImmediatePropagation()}
-  },true));
-  $("focusPageStart")?.addEventListener("click",e=>{if(typeof openFocusSoundSetup==="function"){openFocusSoundSetup()}e.stopImmediatePropagation()},true);
-  $("focusPageReset")?.addEventListener("click",e=>{if(typeof resetFocus==="function")resetFocus();e.stopImmediatePropagation()},true);
-  $("focusPagePrev")?.addEventListener("click",e=>{if(typeof focusTasks==="function"){const n=focusTasks().length;if(typeof focusTaskIndex!=="undefined")focusTaskIndex=n?((focusTaskIndex-1+n)%n):0;if(typeof renderFocusPage==="function")renderFocusPage()}e.stopImmediatePropagation()},true);
-  $("focusPageNext")?.addEventListener("click",e=>{if(typeof focusTasks==="function"){const n=focusTasks().length;if(typeof focusTaskIndex!=="undefined")focusTaskIndex=n?((focusTaskIndex+1)%n):0;if(typeof renderFocusPage==="function")renderFocusPage()}e.stopImmediatePropagation()},true);
-  document.querySelectorAll("[data-focus-sound]").forEach(b=>b.addEventListener("click",function(e){if(typeof state!=="undefined"){state.focusSound=this.dataset.focusSound;if(typeof saveState==="function")saveState();$("focusSoundStatus")&&($("focusSoundStatus").textContent=this.dataset.focusSound==="silence"?"SILENT":"SELECTED")}e.stopImmediatePropagation()},true));
-
   function workloadMinutes(){
     const n=Number($("deadlineMinutes")?.value);
     if(!Number.isFinite(n)||n<=0)return 0;
