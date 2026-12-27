@@ -1348,7 +1348,7 @@ aside#appSidebar .streak b{font-size:27px!important;line-height:1.05!important;m
     <div class="holiday-group"><div class="holiday-group-head"><b>SCHOOL</b><span>School-specific closures</span></div><div class="form-grid"><select id="schoolHolidayMode" class="holiday-mode" aria-label="Day off type"><option value="single">SINGLE DAY</option><option value="range">DATE RANGE</option></select><input id="schoolHolidayStart" type="date"><input id="schoolHolidayEnd" type="date" class="holiday-end"><button class="dark-btn" id="addSchoolHoliday">ADD SCHOOL DAYS OFF</button></div><div id="schoolHolidayList" class="data-list"></div></div>
     <div class="holiday-group"><div class="holiday-group-head"><b>OTHER CLASSES · COACHING · TUITION</b><span>Only those commitments</span></div><div class="form-grid"><select id="tuitionHolidayMode" class="holiday-mode" aria-label="Day off type"><option value="single">SINGLE DAY</option><option value="range">DATE RANGE</option></select><input id="tuitionHolidayStart" type="date"><input id="tuitionHolidayEnd" type="date" class="holiday-end"><button class="dark-btn" id="addTuitionHoliday">ADD COACHING / TUITION DAYS OFF</button></div><div id="tuitionHolidayList" class="data-list"></div></div>
     <div class="holiday-group"><div class="holiday-group-head"><b>EXTRA-CURRICULARS</b><span>Clubs · sports · robotics · competitions</span></div><div class="form-grid"><select id="extraHolidayMode" class="holiday-mode" aria-label="Day off type"><option value="single">SINGLE DAY</option><option value="range">DATE RANGE</option></select><input id="extraHolidayStart" type="date"><input id="extraHolidayEnd" type="date" class="holiday-end"><select id="extraHolidayScope"><option value="club">Club</option><option value="sport">Sport</option><option value="robotics">Robotics</option><option value="competition">Competition</option><option value="other">Other</option></select><button class="dark-btn" id="addExtraHoliday">ADD EXTRA-CURRICULAR DAYS OFF</button></div><div id="extraHolidayList" class="data-list"></div></div>
-    <div class="sunday-card"><label><input id="sundayBlocked" type="checkbox"> <span>KEEP SUNDAYS FREE</span></label><small>When enabled, StudyOS will not schedule study blocks on Sundays.</small></div>
+    <div class="sunday-card"><label><input id="sundayBlocked" type="checkbox"> <span>KEEP SUNDAYS FREE FOR SCHOOL</span></label><small>When enabled, StudyOS will not schedule study blocks on Sundays.</small></div>
     <div class="holiday-group"><div class="holiday-group-head"><b>PERSONAL</b><span>Your own days off</span></div><div class="form-grid"><select id="personalHolidayMode" class="holiday-mode" aria-label="Day off type"><option value="single">SINGLE DAY</option><option value="range">DATE RANGE</option></select><input id="vacStart2" type="date"><input id="vacEnd2" type="date" class="holiday-end"><button class="dark-btn" id="addPersonalHoliday">ADD PERSONAL DAYS OFF</button></div><div id="personalHolidayList" class="data-list"></div></div>
   </div>
 </section>
@@ -1495,9 +1495,10 @@ aside#appSidebar .streak b{font-size:27px!important;line-height:1.05!important;m
 <script src="./js/ai/academic-weapon-client.js"></script>
 <script src="./js/planner/deadlines.js"></script>
 <script src="./js/planner/holidays.js"></script>
+<script src="./js/planner/commitments-form.js"></script>
 <script src="./js/core/navigation-focus-onboarding.js"></script>
 
-<script id="studyos-final-request-fixes" src="./js/planner/interaction-enhancements.js"></script>
+
 <style id="clock-tutorial-ui">
   #clockTutorialLayer{
     position:fixed;inset:0;z-index:2147483000;pointer-events:none;
@@ -1619,7 +1620,8 @@ aside#appSidebar .streak b{font-size:27px!important;line-height:1.05!important;m
     <div class="focus-sound-setup-actions"><button type="button" id="focusSoundSetupSilent">START WITHOUT SOUND</button><button type="button" id="focusSoundSetupContinue" class="primary">START FOCUS SESSION</button></div>
   </div>
 </div>
-<script id="focus-sound-setup-controller" src="./js/focus/sound-setup.js"></script><script id="studyos-account-behaviour" src="./js/account/profile.js"></script>
+<script id="focus-sound-setup-controller" src="./js/focus/sound-setup.js"></script>
+<script src="./js/focus/spotify.js"></script><script id="studyos-account-behaviour" src="./js/account/profile.js"></script>
 
 <script id="studyos-sidebar-state" src="./js/navigation/sidebar.js"></script>
 <style id="studyos-dashboard-readable-type">
