@@ -47,7 +47,7 @@
     if(!item||!date||date<todayKey()){alert("Choose today or a future date.");return}
     const deadline=(state.deadlines||[]).find(value=>value.subject===item.subject&&value.title===item.task);
     if(deadline?.due&&date>deadline.due){alert("That date is after this task's deadline. Choose an earlier date.");return}
-    const day=new Date(date+"T12:00:00Z").getUTCDay();
+    const day=window.StudyOSSchedulingCore.dayOfWeek(date);
     if(isVacation(date)){alert("That date is marked as unavailable. Choose another date.");return}
     const start=mins(item.start),end=start+Number(item.duration||0);
     if(date===todayKey()){const now=zonedParts(),currentMinutes=Number(now.hour)*60+Number(now.minute)+1;if(start<currentMinutes){alert("That study time has already passed today. Choose a future date.");return}}
