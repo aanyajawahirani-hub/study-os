@@ -5,7 +5,7 @@
   userSettings=window.studyOSInitialSettings||null;
   hydratePlannerState(window.studyOSInitialState);
   window.loadStudyOSAccountSubjects?.();
-  if(window.studyOSNeedsInitialSync)saveState();
+  saveState();
   updateClockAndGreeting();
   if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js");
   document.body.dataset.section="today";document.body.dataset.page="today";
