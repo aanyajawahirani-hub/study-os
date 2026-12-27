@@ -42,7 +42,7 @@ test("rescheduling checks both Pomodoro spacing and daily study capacity",()=>{
 });
 
 test("static and generated planner controls do not use inline event attributes",()=>{
-  for(const source of [html,state,ai])assert.doesNotMatch(source,/\bon(?:click|change|input)\\s*=/i);
+  for(const source of [html,state,ai])assert.doesNotMatch(source,/\bon(?:click|change|input)\s*=/i);
 });
 
 test("static HTML IDs are unique",()=>{
