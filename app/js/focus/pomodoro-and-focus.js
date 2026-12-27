@@ -5,26 +5,6 @@
   const saveSetup=$("saveSetup");
   if(saveSetup)saveSetup.type="button";
 
-  function bindHoliday(modeId,startId,endId,scope){
-    const mode=$(modeId),start=$(startId),end=$(endId);if(!mode||!start||!end)return ()=>{};
-    function sync(){const single=mode.value==="single";end.hidden=single;end.classList.toggle("is-single",single);end.required=!single}
-    mode.addEventListener("change",sync);sync();
-    return function(){
-      const a=start.value,b=mode.value==="single"?start.value:end.value;
-      if(!a||!b||b<a){alert(mode.value==="single"?"Choose the day off.":"Choose a valid FROM and TO date.");return}
-      state.vacations.push({start:a,end:b,scope});saveState();generatePlan();renderPlanner();renderHolidayLists();start.value="";if(mode.value==="range")end.value="";
-    };
-  }
-  const holidayFns=[["schoolHolidayMode","schoolHolidayStart","schoolHolidayEnd","school"],["tuitionHolidayMode","tuitionHolidayStart","tuitionHolidayEnd","tuition"],["personalHolidayMode","vacStart2","vacEnd2","personal"]];
-  const handlers={};
-  holidayFns.forEach(x=>{handlers[x[0]]=bindHoliday(x[0],x[1],x[2],x[3]);});
-  $("addSchoolHoliday")&&($("addSchoolHoliday").onclick=()=>handlers.schoolHolidayMode?.());
-  $("addTuitionHoliday")&&($("addTuitionHoliday").onclick=()=>handlers.tuitionHolidayMode?.());
-  $("addPersonalHoliday")&&($("addPersonalHoliday").onclick=()=>handlers.personalHolidayMode?.());
-  $("addExtraHoliday")&&($("addExtraHoliday").onclick=()=>{
-    const f=bindHoliday("extraHolidayMode","extraHolidayStart","extraHolidayEnd",$("extraHolidayScope")?.value||"other");f();
-  });
-
   function wireExamFiles(id,nameId){
     const input=$(id),name=$(nameId);if(!input)return;
     input.addEventListener("change",function(){
