@@ -9,7 +9,8 @@ module.exports = async function authenticate(req) {
     const response = await fetch(SUPABASE_URL + "/auth/v1/user", {
       headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + token },
     });
-    if (!response.ok) return { error: "Your session is invalid or expired. Please sign in again.", status: 401 };
+    if (response.status === 401 || response.status === 403) return { error: "Your session is invalid or expired. Please sign in again.", status: 401 };
+    if (!response.ok) return { error: "Authentication service is temporarily unavailable", status: 503 };
     const user = await response.json();
     if (!user || !user.id) return { error: "Unable to verify account", status: 401 };
     return { user };
