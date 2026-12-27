@@ -65,6 +65,7 @@ async function studyOSApiHeaders(){
   if(error||!token)throw new Error("Your session has expired. Please sign in again.");
   return {Authorization:"Bearer "+token};
 }
+  window.studyOSApiHeaders=studyOSApiHeaders;
 async function enableStudyOSNotifications(button){
   if(!button||button.disabled)return;
   const original=button.textContent;
@@ -125,7 +126,7 @@ async function enableStudyOSNotifications(button){
 }
 document.addEventListener("click",e=>{const button=e.target.closest("#notificationEnable,#notify");if(!button)return;e.preventDefault();enableStudyOSNotifications(button);});
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.closest("#authModal"))return;const safe=["sidebarToggle","contentMenuToggle","openClockSettings","notify","saveSetup","closeSetup","notificationEnable","notificationSkip"].includes(b.id)||!!b.closest("#setupModal");if(!safe&&!authUser){e.preventDefault();e.stopImmediatePropagation();openAuth("feature");}},true);
-$("focusAudioFile")?.addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;focusAudio=focusAudio||new Audio();focusAudio.src=URL.createObjectURL(f);$("focusAudioName").textContent=f.name;$("focusSoundStatus").textContent="LOCAL SOUND READY";});
+
 document.body.dataset.section="today";document.body.dataset.page="today";
     if(typeof showSection==="function")showSection("today");
     if(typeof updateClockAndGreeting==="function")updateClockAndGreeting();
