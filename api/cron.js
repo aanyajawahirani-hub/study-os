@@ -23,7 +23,7 @@ module.exports = async function (req, res) {
       const timezone = settings.timezone || "Asia/Kolkata";
       let parts, today;
       try {
-        parts = new Intl.DateTimeFormat("en-GB", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date());
+        parts = new Intl.DateTimeFormat("en-GB", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
         today = new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
       } catch (_) { continue; }
 
