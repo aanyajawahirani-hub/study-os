@@ -1,0 +1,70 @@
+(function(root,factory){
+  const api=factory();
+  if(typeof module!=="undefined"&&module.exports)module.exports=api;
+  if(root)root.StudyOSSchedulingCore=api;
+})(typeof window!=="undefined"?window:globalThis,function(){
+  function addDays(dateString,offset){
+    const date=new Date(dateString+"T12:00:00Z");
+    if(!Number.isFinite(date.getTime()))throw new TypeError("A valid ISO date is required.");
+    date.setUTCDate(date.getUTCDate()+Number(offset||0));
+    return date.toISOString().slice(0,10);
+  }
+  function dayOfWeek(dateString){
+    const date=new Date(dateString+"T12:00:00Z");
+    if(!Number.isFinite(date.getTime()))throw new TypeError("A valid ISO date is required.");
+    return date.getUTCDay();
+  }
+  function mergeWindows(windows,toMinutes,formatTime){
+    const normalized=(windows||[]).map(window=>({start:toMinutes(window.start),end:toMinutes(window.end)}))
+      .filter(window=>Number.isFinite(window.start)&&Number.isFinite(window.end)&&window.end>window.start)
+      .sort((a,b)=>a.start-b.start);
+    const merged=normalized.reduce((result,item)=>{
+      const last=result[result.length-1];
+      if(last&&item.start<=last.end)last.end=Math.max(last.end,item.end);
+      else result.push({...item});
+      return result;
+    },[]);
+    return merged.map(window=>({start:formatTime(window.start),end:formatTime(window.end)}));
+  }
+  function freeSlices(start,end,blocked){
+    const slices=[];let cursor=start;
+    (blocked||[]).forEach(interval=>{
+      if(interval.start>cursor)slices.push([cursor,Math.min(interval.start,end)]);
+      cursor=Math.max(cursor,interval.end);
+    });
+    if(cursor<end)slices.push([cursor,end]);
+    return slices.filter(slice=>slice[1]>slice[0]);
+  }
+  function allocateStudySessionsForDay(options){
+    const {date,tasks,windows,blocked,dailyBudget,sessionMinutes,breakMinutes,minBlockMinutes,toMinutes,formatTime,taskToken}=options;
+    const remaining=(tasks||[]).map(task=>({...task}));
+    const blocks=[];let budget=Math.max(0,Number(dailyBudget)||0);
+    for(const window of windows||[]){
+      if(budget<minBlockMinutes)break;
+      const slices=freeSlices(toMinutes(window.start),toMinutes(window.end),blocked);
+      for(const slice of slices){
+        let cursor=slice[0],limit=slice[1];
+        while(cursor+minBlockMinutes<=limit&&budget>=minBlockMinutes){
+          const target=remaining.find(task=>task.remaining>0&&task.due>=date);
+          if(!target)break;
+          const duration=Math.min(target.remaining,sessionMinutes,limit-cursor,budget);
+          if(duration<minBlockMinutes)break;
+          blocks.push({
+            id:date+"-"+formatTime(cursor)+"-"+taskToken(target),
+            date,start:formatTime(cursor),duration,
+            subject:target.subject,task:target.title,kind:target.kind||"deadline"
+          });
+          target.remaining-=duration;
+          cursor+=duration+breakMinutes;
+          budget=Math.max(0,budget-duration);
+        }
+      }
+    }
+    return {blocks,remaining,dailyBudget:budget};
+  }
+  function isDateUnavailable(date,vacations,sundayBlocked){
+    const closed=(vacations||[]).some(item=>date>=item.start&&date<=item.end&&(item.scope==="all"||item.scope==="personal"||item.scope==="study"));
+    return closed||(!!sundayBlocked&&dayOfWeek(date)===0);
+  }
+  return {addDays,dayOfWeek,mergeWindows,freeSlices,allocateStudySessionsForDay,isDateUnavailable};
+});
