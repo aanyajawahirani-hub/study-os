@@ -76,7 +76,7 @@ let times=state.times||[];
 function saveState(){localStorage.setItem("studyos-state",JSON.stringify(state))}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"}[c]))}
 function iso(d){return d.toISOString().slice(0,10)}
-function addDays(s,n){const d=new Date(s+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return iso(d)}
+function addDays(s,n){return window.StudyOSSchedulingCore.addDays(s,n)}
 function mins(t){const [h,m]=String(t).split(":").map(Number);return h*60+m}
 function timeStr(n){return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0")}
 updateClockAndGreeting(); setInterval(updateClockAndGreeting,30000);
