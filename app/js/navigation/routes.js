@@ -18,8 +18,8 @@ function showSection(name){
   if(name==="account")window.renderStudyOSAccount?.();
   if(plannerPages)renderPlanner();
   if(name==="focus")renderFocusPage();if(name==="pomodoro")syncPomodoro();
-  if(name==="ai"){$("plannerPageTitle").innerHTML="YOUR <em>ACADEMIC WEAPON.</em>";$("plannerPageLede").textContent="Your AI assistant can read the planner state, reason about changes, and take approved actions inside StudyOS."}
-  else if(name==="plan"){$("plannerPageTitle").textContent="Your actual study plan.";$("plannerPageLede").textContent="StudyOS works around the life you actually have. Add the inputs it needs, then let the engine place the work."}
+  if(name==="ai"){$("plannerPageTitle").textContent="Academic Weapon";$("plannerPageLede").textContent="Ask the AI assistant to update your plan."}
+  else if(name==="plan"){$("plannerPageTitle").textContent="Your study plan";$("plannerPageLede").textContent="Review your upcoming study sessions."}
 }
 document.querySelectorAll("[data-section]").forEach(b=>b.addEventListener("click",()=>showSection(b.dataset.section)));document.getElementById("sidebarToggle")?.addEventListener("click",()=>{
   document.body.classList.toggle("sidebar-collapsed");
