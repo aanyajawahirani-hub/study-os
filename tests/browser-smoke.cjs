@@ -31,7 +31,6 @@ const session={access_token:"browser-test-token",token_type:"bearer",expires_in:
   page.on("pageerror",error=>errors.push(error.stack||error.message));
   await page.addInitScript(({session})=>{
     localStorage.setItem("sb-oepeyvbtbjpvkmvsdxbw-auth-token",JSON.stringify(session));
-    document.addEventListener("click",event=>{window.__lastClickPath=event.composedPath().filter(node=>node instanceof Element).map(node=>({tag:node.tagName,id:node.id,class:typeof node.className==="string"?node.className:"",section:node.dataset?.section??null,cookingJump:node.dataset?.cookingJump??null}))},true);
   },{session});
   await page.route("https://oepeyvbtbjpvkmvsdxbw.supabase.co/**",async route=>{
     const request=route.request(),url=new URL(request.url());
@@ -60,13 +59,11 @@ const session={access_token:"browser-test-token",token_type:"bearer",expires_in:
     await page.waitForFunction(()=>{const key="studyos-account:11111111-1111-4111-8111-111111111111:state";const value=JSON.parse(localStorage.getItem(key)||"{}");return value.deadlines?.some(item=>item.title==="Browser regression task")});
     await page.evaluate(()=>showSection("availability"));
     await page.waitForFunction(()=>document.body.dataset.page==="availability"&&document.querySelector('[data-window-panel="availability"]')?.classList.contains("active"));
-    await page.evaluate(()=>{const original=window.showSection;window.__showSectionCalls=[];window.showSection=function(name){window.__showSectionCalls.push({name,stack:new Error().stack});return original(name)}});
     await page.locator("#availDay2").selectOption(String((new Date().getDay()+1)%7));
     await page.locator("#availStart2").fill("18:00");
     await page.locator("#availEnd2").fill("20:00");
     await page.locator("#addAvailability2").click();
-    const capacityDiagnostic=await page.locator("#dailyStudyLimitMinutes").evaluate(el=>({page:document.body.dataset.page,section:document.querySelector("#section-planner")?.className,window:el.closest(".planner-window")?.className,clickPath:window.__lastClickPath,showSectionCalls:window.__showSectionCalls,form:el.closest("form")?.outerHTML.slice(0,500)||null,ancestors:(()=>{const a=[];for(let n=el;n&&a.length<7;n=n.parentElement)a.push({tag:n.tagName,id:n.id,class:n.className,display:getComputedStyle(n).display,visibility:getComputedStyle(n).visibility,rect:n.getBoundingClientRect().toJSON()});return a})()}));
-    console.log("CAPACITY_DIAGNOSTIC",JSON.stringify(capacityDiagnostic));
+    assert.equal(await page.evaluate(()=>document.body.dataset.page),"availability","adding a study window must not navigate away from availability");
     await page.locator("#dailyStudyLimitMinutes").fill("120");
     await page.locator("#saveDailyStudyLimit").click();
     await page.locator('[data-section="focus"]').first().click();
