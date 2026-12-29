@@ -1,5 +1,5 @@
 (function(){
-  const DEFAULT_STATE={deadlines:[],availability:[],activities:[],extras:[],vacations:[],exams:[],plan:[],done:[],times:[],focusSessions:[],examMeta:{},focusSpotifyUrl:"",focusSound:"deep",calendarRules:{sundayBlocked:false},pendingReviewed:[],dailyStudyLimitMinutes:null};
+  const DEFAULT_STATE={deadlines:[],availability:[],activities:[],extras:[],vacations:[],exams:[],plan:[],done:[],times:[],focusSessions:[],examMeta:{},focusSpotifyUrl:"",focusSound:"deep",customSubjects:[],calendarRules:{sundayBlocked:false},pendingReviewed:[],dailyStudyLimitMinutes:null};
   const clone=value=>JSON.parse(JSON.stringify(value??{}));
   let writeQueue=Promise.resolve();
   let syncNode=null,syncMessage=null,syncRetry=null;
