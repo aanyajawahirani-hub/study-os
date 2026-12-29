@@ -707,3 +707,19 @@ aside#appSidebar .streak b{color:var(--sidebar-text)!important}
 #studyos-plan-history .plan-history-list{padding:0 20px 12px}
 #studyos-plan-history .plan-status-row{padding:10px 2px!important}
 @media(max-width:600px){#studyos-pending-panel .plan-pending-disclosure>summary{flex-direction:row!important;align-items:center!important;flex-wrap:wrap}#studyos-plan-history .plan-history-disclosure>summary{padding:14px}}
+
+
+/* Account persistence status */
+.studyos-sync-status{
+  position:fixed;right:18px;bottom:18px;z-index:10000;display:flex;align-items:center;gap:12px;
+  max-width:min(420px,calc(100vw - 32px));padding:11px 14px;border:1px solid rgba(32,48,66,.16);
+  border-radius:12px;background:#fff;color:#243247;box-shadow:0 8px 28px rgba(18,34,52,.14);
+  font:600 12px/1.4 inherit;
+}
+.studyos-sync-status[hidden]{display:none}
+.studyos-sync-status[data-state="success"]{border-color:rgba(35,130,91,.28)}
+.studyos-sync-status[data-state="error"]{border-color:rgba(190,91,54,.38)}
+.studyos-sync-status[data-state="saving"]{border-color:rgba(48,110,170,.3)}
+.studyos-sync-status button{flex:0 0 auto;border:0;border-radius:7px;padding:7px 9px;background:#eaf0f7;color:#243247;font-size:10px;font-weight:800;letter-spacing:.04em;cursor:pointer}
+.studyos-sync-status button[hidden]{display:none}
+@media(max-width:600px){.studyos-sync-status{right:12px;bottom:12px;left:12px;max-width:none;justify-content:space-between}}
