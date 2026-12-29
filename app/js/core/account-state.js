@@ -3,10 +3,11 @@
   const clone=value=>JSON.parse(JSON.stringify(value??{}));
   let writeQueue=Promise.resolve();
   let syncNode=null,syncMessage=null,syncRetry=null;
-  const cacheFor=(key,state,settings)=>{
+  const cacheFor=(key,state,settings,updatedAt=new Date().toISOString())=>{
     try{
       localStorage.setItem(key+":state",JSON.stringify(state));
       localStorage.setItem(key+":settings",JSON.stringify(settings));
+      localStorage.setItem(key+":updated_at",String(updatedAt));
       return true;
     }catch(error){setStatus("Device cache unavailable. Cloud save will still be attempted.","error");return false;}
   };
@@ -45,20 +46,32 @@
       if(error)throw error;
       remote=data;
     }catch(error){remoteError=error;}
+    let cachedState=null,cachedSettings=null,cachedUpdatedAt=0;
+    try{
+      cachedState=JSON.parse(localStorage.getItem(key+":state")||"null");
+      cachedSettings=JSON.parse(localStorage.getItem(key+":settings")||"null");
+      cachedUpdatedAt=Date.parse(localStorage.getItem(key+":updated_at")||"")||0;
+    }catch(_){}
     if(remote){
-      window.studyOSInitialState=clone(remote.state||DEFAULT_STATE);
-      window.studyOSInitialSettings=clone(remote.settings||{});
-      cacheFor(key,window.studyOSInitialState,window.studyOSInitialSettings);
+      const remoteUpdatedAt=Date.parse(remote.updated_at||"")||0;
+      // A device snapshot can be newer than the last confirmed cloud write
+      // (for example, if a tab closed while a request was still in flight).
+      // Preserve it and let bootstrap retry the account-scoped upsert.
+      const useNewerCache=Boolean(cachedState&&cachedUpdatedAt>remoteUpdatedAt);
+      window.studyOSInitialState=clone(useNewerCache?cachedState:(remote.state||DEFAULT_STATE));
+      window.studyOSInitialSettings=clone(useNewerCache?cachedSettings:(remote.settings||{}));
+      if(useNewerCache){
+        window.studyOSPersistenceOffline=true;
+        window.studyOSAccountSyncBlocked=false;
+        setStatus("Recovering a newer device copy to your account…","saving");
+        return {userId:user.id,source:"newer-account-cache",error:null};
+      }
+      cacheFor(key,window.studyOSInitialState,window.studyOSInitialSettings,remote.updated_at||new Date().toISOString());
       window.studyOSPersistenceOffline=false;
       window.studyOSAccountSyncBlocked=false;
       setStatus("All changes synced.","success");
       return {userId:user.id,source:"remote",error:null};
     }
-    let cachedState=null,cachedSettings=null;
-    try{
-      cachedState=JSON.parse(localStorage.getItem(key+":state")||"null");
-      cachedSettings=JSON.parse(localStorage.getItem(key+":settings")||"null");
-    }catch(_){}
     if(remoteError){
       window.studyOSInitialState=clone(cachedState||DEFAULT_STATE);
       window.studyOSInitialSettings=clone(cachedSettings||{});
@@ -81,7 +94,8 @@
     const user=window.studyOSAuthUser,key=window.studyOSAccountCacheKey;
     if(!user?.id||!key||key!=="studyos-account:"+user.id)return Promise.resolve(false);
     const snapshot={userId:user.id,state:clone(state),settings:clone(settings||{})};
-    cacheFor(key,snapshot.state,snapshot.settings);
+    const snapshotUpdatedAt=new Date().toISOString();
+    cacheFor(key,snapshot.state,snapshot.settings,snapshotUpdatedAt);
     if(window.studyOSAccountSyncBlocked){
       window.studyOSPersistenceOffline=true;
       setStatus("Cloud sync is blocked until the account can be safely reloaded.","error");
@@ -96,7 +110,7 @@
       }
       setStatus("Saving changes to your account…","saving");
       const {error}=await window.studyOSSupabase.from("studyos_user_state").upsert({
-        user_id:snapshot.userId,state:snapshot.state,settings:snapshot.settings,updated_at:new Date().toISOString()
+        user_id:snapshot.userId,state:snapshot.state,settings:snapshot.settings,updated_at:snapshotUpdatedAt
       },{onConflict:"user_id"});
       if(error)throw error;
       if(window.studyOSAuthUser?.id===snapshot.userId&&window.studyOSAccountCacheKey==="studyos-account:"+snapshot.userId){
