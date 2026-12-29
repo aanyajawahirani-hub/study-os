@@ -8,7 +8,18 @@
   ];
   let subjectList=defaultSubjects.slice();
   function loadAccountSubjects(){
-    try{const saved=JSON.parse(localStorage.getItem((window.studyOSAccountCacheKey||"studyos-account-guest")+":subjects")||"null");if(Array.isArray(saved)&&saved.length)subjectList=saved.slice();}catch(_){}
+    let saved=Array.isArray(state.customSubjects)?state.customSubjects:null;
+    if(!saved||!saved.length){
+      try{
+        const legacyScoped=JSON.parse(localStorage.getItem((window.studyOSAccountCacheKey||"studyos-account-guest")+":subjects")||"null");
+        if(Array.isArray(legacyScoped)&&legacyScoped.length){
+          saved=legacyScoped.slice();
+          state.customSubjects=saved.slice();
+          saveState();
+        }
+      }catch(_){}
+    }
+    if(Array.isArray(saved)&&saved.length)subjectList=saved.slice();
     renderSubjects();
   }
   window.loadStudyOSAccountSubjects=loadAccountSubjects;
@@ -114,7 +125,7 @@
   $("activitySubjectMenu").addEventListener("click",e=>{
     const b=e.target.closest("[data-subject]");
     if(b){selectedSubject=b.dataset.subject;$("activitySubject").value=selectedSubject;$("activitySubjectTrigger").textContent=b.textContent.trim();$("activitySubjectMenu").hidden=true;return}
-    if(e.target.closest("#addNewSubject")){const name=prompt("Subject name");if(name?.trim()){const n=name.trim();const value=n.toLowerCase().replace(/[^a-z0-9]+/g,"-");subjectList.push([n,value]);localStorage.setItem((window.studyOSAccountCacheKey||"studyos-account-guest")+":subjects",JSON.stringify(subjectList));selectedSubject=value;$("activitySubject").value=value;$("activitySubjectTrigger").textContent=n;$("activitySubjectMenu").hidden=true;renderSubjects()}}
+    if(e.target.closest("#addNewSubject")){const name=prompt("Subject name");if(name?.trim()){const n=name.trim();const value=n.toLowerCase().replace(/[^a-z0-9]+/g,"-");subjectList.push([n,value]);state.customSubjects=subjectList.slice();saveState();selectedSubject=value;$("activitySubject").value=value;$("activitySubjectTrigger").textContent=n;$("activitySubjectMenu").hidden=true;renderSubjects()}}
   });
   document.addEventListener("click",e=>{if(!e.target.closest(".subject-picker"))$("activitySubjectMenu")?.setAttribute("hidden","")});
   $("openAddClass")?.addEventListener("click",openModal);$("closeClassSchedule")?.addEventListener("click",closeModal);$("cancelClassSchedule")?.addEventListener("click",closeModal);
