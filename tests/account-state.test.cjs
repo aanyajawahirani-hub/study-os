@@ -123,3 +123,30 @@ test("rapid updates persist the latest complete snapshot without cross-account w
   assert.equal(remote.get("user-latest").state.deadlines[0].title,"Latest");
   assert.equal(remote.get("user-latest").user_id,"user-latest");
 });
+
+test("a queued snapshot is never written after the authenticated account changes",async()=>{
+  const remote=new Map(),storage=new Map();
+  const app=harness("user-before-switch",{remote,storage});
+  await app.window.studyOSAccountDataReady;
+  const pending=app.window.studyOSPersistAccountState({deadlines:[{title:"Belongs to original account"}]},{timezone:"Asia/Kolkata"});
+  app.window.studyOSAuthUser={id:"user-after-switch"};
+  const result=await pending;
+  assert.equal(result,false);
+  assert.equal(remote.has("user-before-switch"),false);
+  assert.equal(remote.has("user-after-switch"),false);
+  assert.equal(app.writes.length,0);
+  assert.equal(JSON.parse(storage.get("studyos-account:user-before-switch:state")).deadlines[0].title,"Belongs to original account");
+});
+
+test("a failed initial account read blocks writes until a fresh account check",async()=>{
+  const remote=new Map(),storage=new Map();
+  const app=harness("user-read-failed",{remote,storage,readError:new Error("temporary read failure")});
+  const loaded=await app.window.studyOSAccountDataReady;
+  assert.equal(loaded.source,"empty-offline");
+  const saved=await app.window.studyOSPersistAccountState({deadlines:[{title:"Keep locally"}]},{timezone:"Asia/Kolkata"});
+  assert.equal(saved,false);
+  assert.equal(await app.window.studyOSRetryAccountSync(),false);
+  assert.equal(app.writes.length,0);
+  assert.equal(remote.has("user-read-failed"),false);
+  assert.equal(JSON.parse(storage.get("studyos-account:user-read-failed:state")).deadlines[0].title,"Keep locally");
+});
