@@ -50,7 +50,7 @@ test("planner records and local cache are isolated by authenticated account",asy
   const b=harness("user-b",{remote,storage});
   const loadedB=await b.window.studyOSAccountDataReady;
   assert.equal(loadedB.source,"new-account");
-  assert.deepEqual(JSON.parse(JSON.stringify(b.window.studyOSInitialState)),{deadlines:[],availability:[],activities:[],extras:[],vacations:[],exams:[],plan:[],done:[],times:[],focusSessions:[],examMeta:{},focusSpotifyUrl:"",focusSound:"deep",calendarRules:{sundayBlocked:false},pendingReviewed:[],dailyStudyLimitMinutes:null});
+  assert.deepEqual(JSON.parse(JSON.stringify(b.window.studyOSInitialState)),{deadlines:[],availability:[],activities:[],extras:[],vacations:[],exams:[],plan:[],done:[],times:[],focusSessions:[],examMeta:{},focusSpotifyUrl:"",focusSound:"deep",customSubjects:[],calendarRules:{sundayBlocked:false},pendingReviewed:[],dailyStudyLimitMinutes:null});
   assert.equal(storage.has("studyos-account:user-a:state"),true);
   assert.equal(storage.has("studyos-account:user-b:state"),false);
   await b.window.studyOSPersistAccountState({deadlines:[{title:"B"}]},{timezone:"Asia/Singapore"});
