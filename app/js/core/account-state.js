@@ -67,22 +67,16 @@
       setStatus("Offline: changes stay on this device. Reconnect and reload to sync safely.","error");
       return {userId:user.id,source:cachedState?"account-cache":"empty-offline",error:remoteError};
     }
-    let imported=false;
-    let legacyState=null,legacySettings=null;
-    try{
-      legacyState=JSON.parse(localStorage.getItem("studyos-state")||"null");
-      legacySettings=JSON.parse(localStorage.getItem("studyos-settings")||"null");
-    }catch(_){}
-    if(legacyState||legacySettings){
-      imported=window.confirm("StudyOS found planner data saved in this browser before account-based storage. Import it into the account currently signed in? Choose Cancel to leave it untouched and start with this account's own workspace.");
-    }
-    window.studyOSInitialState=clone(imported&&legacyState?legacyState:cachedState||DEFAULT_STATE);
-    window.studyOSInitialSettings=clone(imported&&legacySettings?legacySettings:cachedSettings||{});
-    window.studyOSNeedsInitialSync=Boolean(imported||!cachedState);
+    // Never import unscoped browser data into an authenticated account.
+    // Shared/public devices may contain data left by a different person.
+    // A new account starts empty; returning accounts use only their UUID-scoped cache.
+    window.studyOSInitialState=clone(cachedState||DEFAULT_STATE);
+    window.studyOSInitialSettings=clone(cachedSettings||{});
+    window.studyOSNeedsInitialSync=Boolean(!cachedState);
     window.studyOSPersistenceOffline=false;
     window.studyOSAccountSyncBlocked=false;
     setStatus("Account workspace ready.","success");
-    return {userId:user.id,source:imported?"explicit-legacy-import":cachedState?"account-cache":"new-account",error:null};
+    return {userId:user.id,source:cachedState?"account-cache":"new-account",error:null};
   })();
   async function flushPending(){
     if(!pendingSnapshot)return writeQueue;
