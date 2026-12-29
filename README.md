@@ -1,38 +1,18 @@
 # StudyOS
 
-StudyOS is a PWA study planner with deadline workload tracking, availability-aware scheduling, focus tools, Academic Weapon AI, and Web Push reminders.
+StudyOS is a PWA exam command center with configurable study blocks and Web Push.
 
-## Local development
+## Vercel setup
+Import this repository into Vercel. The static app is deployable immediately.
 
-1. Copy `.env.example` to `.env.local`.
-2. Add the required server-side credentials to your local environment.
-3. Run `npm test` to execute the validation suite and syntax checks.
+For server push, add:
+- NEXT_PUBLIC_VAPID_PUBLIC_KEY
+- VAPID_PUBLIC_KEY
+- VAPID_PRIVATE_KEY
+- VAPID_EMAIL
+- UPSTASH_REDIS_REST_URL
+- UPSTASH_REDIS_REST_TOKEN
 
-Never commit `.env.local` or real credentials.
+The cron endpoint runs every minute and sends reminders whose Asia/Kolkata HH:mm matches the current time.
 
-## Server configuration
-
-### Academic Weapon AI
-
-- `GROQ_API_KEY` is required for AI requests.
-- `GROQ_MODEL` is optional; the default is `openai/gpt-oss-20b`.
-- AI requests require a valid Supabase session.
-- Production AI requests fail closed if Upstash Redis rate limiting is unavailable.
-
-### Web Push reminders
-
-- `NEXT_PUBLIC_VAPID_PUBLIC_KEY`
-- `VAPID_PUBLIC_KEY`
-- `VAPID_PRIVATE_KEY`
-- `VAPID_EMAIL`
-- `STUDYOS_CRON_SECRET`
-- `UPSTASH_REDIS_REST_URL`
-- `UPSTASH_REDIS_REST_TOKEN`
-
-The reminder workflow runs every five minutes. It checks each account using that account's saved timezone and delivers reminders within the configured 15-minute window.
-
-On iPhone, add the deployed site to the Home Screen, open the Home Screen app, then enable notifications. Browser and operating-system support is required.
-
-## Validation
-
-`npm test` runs the AI action validation tests, pure scheduling/date regression tests, and JavaScript syntax checks across the app and API modules.
+On iPhone, add the deployed site to the Home Screen, open the Home Screen app, then tap Enable Notifications. iOS Home Screen web apps support Web Push.
