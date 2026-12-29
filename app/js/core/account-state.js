@@ -1,13 +1,14 @@
 (function(){
   const DEFAULT_STATE={deadlines:[],availability:[],activities:[],extras:[],vacations:[],exams:[],plan:[],done:[],times:[],focusSessions:[],examMeta:{},focusSpotifyUrl:"",focusSound:"deep",calendarRules:{sundayBlocked:false},pendingReviewed:[],dailyStudyLimitMinutes:null};
   const clone=value=>JSON.parse(JSON.stringify(value??{}));
-  let writeQueue=Promise.resolve(),writeTimer=null,pendingSnapshot=null,pendingResolvers=[];
+  let writeQueue=Promise.resolve();
   let syncNode=null,syncMessage=null,syncRetry=null;
   const cacheFor=(key,state,settings)=>{
     try{
       localStorage.setItem(key+":state",JSON.stringify(state));
       localStorage.setItem(key+":settings",JSON.stringify(settings));
-    }catch(error){setStatus("Local save unavailable. Check this browser's storage settings.","error");}
+      return true;
+    }catch(error){setStatus("Device cache unavailable. Cloud save will still be attempted.","error");return false;}
   };
   function ensureStatus(){
     if(syncNode||typeof document==="undefined"||!document.body)return;
@@ -32,11 +33,10 @@
     syncRetry.hidden=!retry;
     syncNode.hidden=false;
   }
-  function resolveWaiters(waiters,value){for(const resolve of waiters)resolve(value);}
   window.studyOSAccountCacheKey="";
   window.studyOSAccountDataReady=(async()=>{
     const user=await window.studyOSAuthReady;
-    if(!user)throw new Error("StudyOS authentication is unavailable.");
+    if(!user?.id)throw new Error("StudyOS authentication is unavailable.");
     const key="studyos-account:"+user.id;
     window.studyOSAccountCacheKey=key;
     let remote=null,remoteError=null;
@@ -64,12 +64,10 @@
       window.studyOSInitialSettings=clone(cachedSettings||{});
       window.studyOSPersistenceOffline=true;
       window.studyOSAccountSyncBlocked=true;
-      setStatus("Offline: changes stay on this device. Reconnect and reload to sync safely.","error");
+      setStatus("Cloud connection unavailable. This account is read-only until its latest data can be checked.","error");
       return {userId:user.id,source:cachedState?"account-cache":"empty-offline",error:remoteError};
     }
     // Never import unscoped browser data into an authenticated account.
-    // Shared/public devices may contain data left by a different person.
-    // A new account starts empty; returning accounts use only their UUID-scoped cache.
     window.studyOSInitialState=clone(cachedState||DEFAULT_STATE);
     window.studyOSInitialSettings=clone(cachedSettings||{});
     window.studyOSNeedsInitialSync=Boolean(!cachedState);
@@ -78,75 +76,57 @@
     setStatus("Account workspace ready.","success");
     return {userId:user.id,source:cachedState?"account-cache":"new-account",error:null};
   })();
-  async function flushPending(){
-    if(!pendingSnapshot)return writeQueue;
-    const snapshot=pendingSnapshot,waiters=pendingResolvers;
-    pendingSnapshot=null;pendingResolvers=[];
+
+  window.studyOSPersistAccountState=(state,settings)=>{
+    const user=window.studyOSAuthUser,key=window.studyOSAccountCacheKey;
+    if(!user?.id||!key||key!=="studyos-account:"+user.id)return Promise.resolve(false);
+    const snapshot={userId:user.id,state:clone(state),settings:clone(settings||{})};
+    cacheFor(key,snapshot.state,snapshot.settings);
     if(window.studyOSAccountSyncBlocked){
-      resolveWaiters(waiters,false);
-      setStatus("Offline: local changes are saved. Reload after reconnecting to sync safely.","error");
-      return false;
+      window.studyOSPersistenceOffline=true;
+      setStatus("Cloud sync is blocked until the account can be safely reloaded.","error");
+      return Promise.resolve(false);
     }
-    const user=window.studyOSAuthUser;
-    if(!user?.id||user.id!==snapshot.userId||user.id!==window.studyOSAccountCacheKey.replace("studyos-account:","")){
-      resolveWaiters(waiters,false);
-      setStatus("Account changed. Sign in again to sync this workspace.","error");
-      return false;
-    }
-    setStatus("Saving changes to your account…","saving");
-    writeQueue=writeQueue.catch(()=>{}).then(async()=>{
+    // Queue every snapshot in order. Do not debounce important planner writes.
+    const task=writeQueue.catch(()=>{}).then(async()=>{
+      const activeUser=window.studyOSAuthUser;
+      if(!activeUser?.id||activeUser.id!==snapshot.userId||window.studyOSAccountCacheKey!=="studyos-account:"+snapshot.userId){
+        setStatus("Account changed. This update was not sent.","error");
+        return false;
+      }
+      setStatus("Saving changes to your account…","saving");
       const {error}=await window.studyOSSupabase.from("studyos_user_state").upsert({
         user_id:snapshot.userId,state:snapshot.state,settings:snapshot.settings,updated_at:new Date().toISOString()
       },{onConflict:"user_id"});
       if(error)throw error;
-      window.studyOSPersistenceOffline=false;
-      window.studyOSNeedsInitialSync=false;
-      setStatus("All changes synced.","success");
-      resolveWaiters(waiters,true);
+      if(window.studyOSAuthUser?.id===snapshot.userId&&window.studyOSAccountCacheKey==="studyos-account:"+snapshot.userId){
+        window.studyOSPersistenceOffline=false;
+        window.studyOSNeedsInitialSync=false;
+        setStatus("All changes synced.","success");
+      }
       return true;
     }).catch(error=>{
       window.studyOSPersistenceOffline=true;
-      setStatus("Cloud sync failed. Your changes are saved on this device.","error",true);
-      resolveWaiters(waiters,false);
+      setStatus("Cloud save failed. Your device copy is retained; retry sync before relying on this change elsewhere.","error",true);
       return false;
     });
-    return writeQueue;
-  }
-  window.studyOSPersistAccountState=(state,settings)=>{
-    const user=window.studyOSAuthUser,key=window.studyOSAccountCacheKey;
-    if(!user?.id||!key||key!=="studyos-account:"+user.id)return Promise.resolve(false);
-    const stateCopy=clone(state),settingsCopy=clone(settings||{});
-    cacheFor(key,stateCopy,settingsCopy);
-    if(window.studyOSAccountSyncBlocked){
-      window.studyOSPersistenceOffline=true;
-      setStatus("Offline: local changes are saved. Reload after reconnecting to sync safely.","error");
-      return Promise.resolve(false);
-    }
-    pendingSnapshot={userId:user.id,state:stateCopy,settings:settingsCopy};
-    const result=new Promise(resolve=>pendingResolvers.push(resolve));
-    clearTimeout(writeTimer);
-    writeTimer=setTimeout(()=>{writeTimer=null;flushPending();},250);
-    setStatus("Saving changes to your account…","saving");
-    return result;
+    writeQueue=task.then(()=>undefined,()=>undefined);
+    return task;
   };
   window.studyOSRetryAccountSync=()=>{
     if(window.studyOSAccountSyncBlocked){
-      setStatus("Reload StudyOS after reconnecting to safely check your account's latest cloud data.","error");
+      setStatus("Reload StudyOS after reconnecting so the latest account data can be checked safely.","error");
       return Promise.resolve(false);
     }
-    if(!pendingSnapshot){
-      const user=window.studyOSAuthUser,key=window.studyOSAccountCacheKey;
-      if(!user?.id||!key)return Promise.resolve(false);
-      let state=null,settings={};
-      try{
-        state=JSON.parse(localStorage.getItem(key+":state")||"null");
-        settings=JSON.parse(localStorage.getItem(key+":settings")||"{}");
-      }catch(_){}
-      if(!state){setStatus("No saved local workspace was found to retry.","error");return Promise.resolve(false);}
-      pendingSnapshot={userId:user.id,state:clone(state),settings:clone(settings)};
-    }
-    clearTimeout(writeTimer);writeTimer=null;
-    return flushPending();
+    const user=window.studyOSAuthUser,key=window.studyOSAccountCacheKey;
+    if(!user?.id||key!=="studyos-account:"+user.id)return Promise.resolve(false);
+    let state=null,settings={};
+    try{
+      state=JSON.parse(localStorage.getItem(key+":state")||"null");
+      settings=JSON.parse(localStorage.getItem(key+":settings")||"{}");
+    }catch(_){}
+    if(!state){setStatus("No saved device copy was found to retry.","error");return Promise.resolve(false);}
+    return window.studyOSPersistAccountState(state,settings);
   };
   window.addEventListener?.("online",()=>{
     if(window.studyOSPersistenceOffline&&!window.studyOSAccountSyncBlocked)window.studyOSRetryAccountSync?.();
