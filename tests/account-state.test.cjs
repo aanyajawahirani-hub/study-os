@@ -5,7 +5,7 @@ const path=require("node:path");
 const vm=require("node:vm");
 
 const source=fs.readFileSync(path.join(__dirname,"..","app/js/core/account-state.js"),"utf8");
-function harness(userId,{remote=new Map(),storage=new Map(),confirm=false,readError=null}={}){
+function harness(userId,{remote=new Map(),storage=new Map(),confirm=false,readError=null,writeError=null}={}){
   const writes=[];
   const localStorage={
     getItem:key=>storage.has(key)?storage.get(key):null,
@@ -28,6 +28,7 @@ function harness(userId,{remote=new Map(),storage=new Map(),confirm=false,readEr
           },
           upsert:async(payload,options)=>{
             writes.push({payload,options});
+            if(writeError)return {error:writeError};
             remote.set(payload.user_id,{...payload});
             return {error:null};
           }
@@ -86,4 +87,39 @@ test("temporary remote failure falls back only to the same account cache",async(
   assert.equal(result.source,"account-cache");
   assert.equal(fallback.window.studyOSPersistenceOffline,true);
   assert.equal(fallback.window.studyOSInitialState.deadlines[0].title,"Cached E");
+});
+
+
+test("failed cloud writes preserve the local snapshot and can be retried",async()=>{
+  const remote=new Map(),storage=new Map();
+  const offlineError=new Error("temporary write failure");
+  const app=harness("user-retry",{remote,storage,writeError:offlineError});
+  await app.window.studyOSAccountDataReady;
+  const first=await app.window.studyOSPersistAccountState({deadlines:[{title:"Keep this"}]},{timezone:"Asia/Kolkata"});
+  assert.equal(first,false);
+  assert.equal(app.window.studyOSPersistenceOffline,true);
+  assert.equal(JSON.parse(storage.get("studyos-account:user-retry:state")).deadlines[0].title,"Keep this");
+  app.window.studyOSSupabase.from=table=>{
+    assert.equal(table,"studyos_user_state");
+    return {
+      select(){return {eq(){return {maybeSingle:async()=>({data:null,error:null})}}}},
+      upsert:async payload=>{remote.set(payload.user_id,{...payload});return {error:null}}
+    };
+  };
+  const retried=await app.window.studyOSRetryAccountSync();
+  assert.equal(retried,true);
+  assert.equal(app.window.studyOSPersistenceOffline,false);
+  assert.equal(remote.get("user-retry").state.deadlines[0].title,"Keep this");
+});
+
+test("rapid updates persist the latest complete snapshot without cross-account writes",async()=>{
+  const remote=new Map(),storage=new Map();
+  const app=harness("user-latest",{remote,storage});
+  await app.window.studyOSAccountDataReady;
+  const older=app.window.studyOSPersistAccountState({deadlines:[{title:"Older"}]},{timezone:"Asia/Kolkata"});
+  const latest=app.window.studyOSPersistAccountState({deadlines:[{title:"Latest"}]},{timezone:"Asia/Kolkata"});
+  const results=await Promise.all([older,latest]);
+  assert.deepEqual(results,[true,true]);
+  assert.equal(remote.get("user-latest").state.deadlines[0].title,"Latest");
+  assert.equal(remote.get("user-latest").user_id,"user-latest");
 });
