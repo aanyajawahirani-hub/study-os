@@ -93,7 +93,7 @@ function hydratePlannerState(raw){
   window.studyOSCurrentState=state;
   return state;
 }
-function saveState(){window.studyOSCurrentState=state;window.studyOSPersistAccountState?.(state,userSettings)}
+function saveState(){window.studyOSCurrentState=state;return window.studyOSPersistAccountState?.(state,userSettings)??Promise.resolve(false)}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"}[c]))}
 function iso(d){return d.toISOString().slice(0,10)}
 function addDays(s,n){return window.StudyOSSchedulingCore.addDays(s,n)}
