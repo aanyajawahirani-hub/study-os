@@ -7,6 +7,7 @@ const vm=require("node:vm");
 const source=fs.readFileSync(path.join(__dirname,"..","app/js/core/account-state.js"),"utf8");
 function harness(userId,{remote=new Map(),storage=new Map(),confirm=false,readError=null,writeError=null}={}){
   const writes=[];
+  let confirmCalls=0;
   const localStorage={
     getItem:key=>storage.has(key)?storage.get(key):null,
     setItem:(key,value)=>storage.set(key,String(value)),
@@ -15,7 +16,7 @@ function harness(userId,{remote=new Map(),storage=new Map(),confirm=false,readEr
   const window={
     studyOSAuthUser:{id:userId},
     studyOSAuthReady:Promise.resolve({id:userId}),
-    confirm:()=>confirm,
+    confirm:()=>{confirmCalls++;return confirm;},
     studyOSSupabase:{
       from(table){
         assert.equal(table,"studyos_user_state");
@@ -37,7 +38,7 @@ function harness(userId,{remote=new Map(),storage=new Map(),confirm=false,readEr
     }
   };
   vm.runInNewContext(source,{window,localStorage,JSON,Promise,Date,setTimeout,clearTimeout});
-  return {window,storage,remote,writes};
+  return {window,storage,remote,writes,get confirmCalls(){return confirmCalls;}};
 }
 
 test("planner records and local cache are isolated by authenticated account",async()=>{
@@ -57,27 +58,32 @@ test("planner records and local cache are isolated by authenticated account",asy
   assert.equal(remote.get("user-b").state.deadlines[0].title,"B");
 });
 
-test("legacy browser state is imported only after explicit confirmation",async()=>{
+test("unscoped legacy browser data is never imported into a new account",async()=>{
+  const legacy=JSON.stringify({deadlines:[{title:"Previous person's exam"}]});
   const storage=new Map([
-    ["studyos-state",JSON.stringify({deadlines:[{title:"Legacy"}]})],
+    ["studyos-state",legacy],
     ["studyos-settings",JSON.stringify({timezone:"Asia/Kolkata"})]
   ]);
-  const accepted=harness("user-c",{storage,confirm:true});
-  const result=await accepted.window.studyOSAccountDataReady;
-  assert.equal(result.source,"explicit-legacy-import");
-  assert.equal(accepted.window.studyOSInitialState.deadlines[0].title,"Legacy");
-  assert.equal(storage.has("studyos-state"),true);
-  assert.equal(accepted.window.studyOSNeedsInitialSync,true);
+  const app=harness("new-user",{storage,confirm:true});
+  const result=await app.window.studyOSAccountDataReady;
+  assert.equal(result.source,"new-account");
+  assert.deepEqual(JSON.parse(JSON.stringify(app.window.studyOSInitialState)).deadlines,[]);
+  assert.deepEqual(JSON.parse(JSON.stringify(app.window.studyOSInitialSettings)),{});
+  assert.equal(app.confirmCalls,0);
+  assert.equal(storage.get("studyos-state"),legacy);
 });
 
-test("declining legacy import leaves the old browser data untouched",async()=>{
-  const legacy=JSON.stringify({deadlines:[{title:"Do not move"}]});
-  const storage=new Map([["studyos-state",legacy]]);
-  const declined=harness("user-d",{storage,confirm:false});
-  const result=await declined.window.studyOSAccountDataReady;
-  assert.equal(result.source,"new-account");
-  assert.deepEqual(JSON.parse(JSON.stringify(declined.window.studyOSInitialState)).deadlines,[]);
-  assert.equal(storage.get("studyos-state"),legacy);
+test("a returning account loads only its UUID-scoped cache, never another account's cache",async()=>{
+  const storage=new Map([
+    ["studyos-account:user-a:state",JSON.stringify({deadlines:[{title:"A's exam"}]})],
+    ["studyos-account:user-b:state",JSON.stringify({deadlines:[{title:"B's exam"}]})],
+    ["studyos-state",JSON.stringify({deadlines:[{title:"Unscoped legacy exam"}]})]
+  ]);
+  const app=harness("user-b",{storage});
+  const result=await app.window.studyOSAccountDataReady;
+  assert.equal(result.source,"account-cache");
+  assert.equal(app.window.studyOSInitialState.deadlines[0].title,"B's exam");
+  assert.equal(app.confirmCalls,0);
 });
 
 test("temporary remote failure falls back only to the same account cache",async()=>{
