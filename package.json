@@ -1,1 +1,13 @@
-{"name":"study-os","version":"2.0.0","private":true,"dependencies":{"@upstash/redis":"^1.35.3","web-push":"^3.6.7"}}
+{
+  "name": "study-os",
+  "version": "2.0.0",
+  "private": true,
+  "dependencies": {
+    "@upstash/redis": "^1.35.3",
+    "web-push": "^3.6.7"
+  },
+  "scripts": {
+    "test": "node --test && npm run test:syntax",
+    "test:syntax": "find app/js api -type f -name '*.js' -print0 | xargs -0 -n1 node --check"
+  }
+}

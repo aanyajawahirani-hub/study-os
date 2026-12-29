@@ -1,5 +1,6 @@
 const { Redis } = require("@upstash/redis");
 const webpush = require("web-push");
+const { isValidPushSubscription } = require("./_lib/push-validation");
 
 module.exports = async function (req, res) {
   const expected = process.env.STUDYOS_CRON_SECRET;
@@ -23,7 +24,7 @@ module.exports = async function (req, res) {
       const timezone = settings.timezone || "Asia/Kolkata";
       let parts, today;
       try {
-        parts = new Intl.DateTimeFormat("en-GB", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date());
+        parts = new Intl.DateTimeFormat("en-GB", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
         today = new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
       } catch (_) { continue; }
 
@@ -39,7 +40,7 @@ module.exports = async function (req, res) {
         const [rh, rm] = reminder.time.split(":").map(Number);
         const elapsed = nowMinutes - (rh * 60 + rm);
         if (elapsed < 0 || elapsed > 15) continue;
-        const sentKey = "studyos:sent:" + userId + ":" + today + ":" + reminder.id;
+        const sentKey = "studyos:sent:" + userId + ":" + today + ":" + reminder.id + ":" + reminder.time;
         if (await redis.get(sentKey)) continue;
         checked++;
         let delivered = 0;
@@ -47,6 +48,7 @@ module.exports = async function (req, res) {
         for (const serialized of subscriptions) {
           try {
             const subscription = typeof serialized === "string" ? JSON.parse(serialized) : serialized;
+            if(!isValidPushSubscription(subscription)){await redis.srem(subscriptionsKey,serialized);continue;}
             await webpush.sendNotification(subscription, JSON.stringify({
               title: "StudyOS ✦",
               body: reminder.message || "Your next study block is waiting.",

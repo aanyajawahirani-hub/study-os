@@ -1,0 +1,26 @@
+name: StudyOS validation tests
+
+on:
+  push:
+    branches:
+      - main
+      - refactor/production-architecture
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  ai-action-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run validation tests
+        run: npm test

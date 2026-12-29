@@ -1,7 +1,13 @@
 import { Redis } from "@upstash/redis";
+import authenticate from "./_lib/auth.js";
+import aiValidation from "./_lib/ai-validation.js";
+const { validateAIResult } = aiValidation;
 
 export default async function handler(req,res){
   if(req.method!=="POST")return res.status(405).json({error:"Method not allowed"});
+
+  const auth=await authenticate(req);
+  if(auth.error)return res.status(auth.status).json({error:auth.error});
 
   const origin=req.headers.origin;
   const allowedOrigins=new Set([process.env.STUDYOS_APP_ORIGIN,"https://study-os-xi-three.vercel.app","https://study-k0ehdto7a-aanyajawahirani-hub.vercel.app"].filter(Boolean));
@@ -17,29 +23,27 @@ export default async function handler(req,res){
     if(count===1)await redis.expire(key,3700);
     if(count>30)return res.status(429).json({error:"AI rate limit reached. Try again later."});
   }catch(_){
-    /* Redis is optional for development. Core AI behavior remains available if rate limiting is unavailable. */
+    if(process.env.NODE_ENV==="production")return res.status(503).json({error:"Planner AI is temporarily unavailable because request protection could not be verified."});
   }
 
-  const provider=process.env.OPENAI_API_KEY?"openai":"groq";
-  const apiKey=provider==="openai"?process.env.OPENAI_API_KEY:process.env.GROQ_API_KEY;
-  if(!apiKey)return res.status(503).json({error:"Planner AI is not configured. Add OPENAI_API_KEY or GROQ_API_KEY to the server environment."});
+  // StudyOS uses Groq explicitly; provider selection is not inferred from unrelated secrets.
+  const apiKey=process.env.GROQ_API_KEY;
+  if(!apiKey)return res.status(503).json({error:"Groq is not configured. Add GROQ_API_KEY to the server environment."});
 
   const body=req.body||{};
   const message=typeof body.message==="string"?body.message.slice(0,4000):"";
-  const context=body.context||{};
-  const attachment=body.attachment||null;
-  const mode=typeof body.mode==="string"?body.mode:"planner";
-
-  let baseURL=provider==="openai"?"https://api.openai.com/v1":(process.env.OPENAI_BASE_URL||"https://api.groq.com/openai/v1");
-  baseURL=baseURL.replace(/\/$/,"");
-  if(provider==="groq"){
-    if(baseURL==="https://groq.com"||baseURL==="https://api.groq.com")baseURL="https://api.groq.com/openai/v1";
-    else if(baseURL==="https://api.groq.com/openai")baseURL="https://api.groq.com/openai/v1";
+  const context=body.context&&typeof body.context==="object"&&!Array.isArray(body.context)?body.context:{};
+  const attachment=body.attachment&&typeof body.attachment==="object"?body.attachment:null;
+  if(body.mode!==undefined&&!["planner","estimate_deadline"].includes(body.mode))return res.status(400).json({error:"Unsupported AI request mode"});
+  const mode=body.mode==="estimate_deadline"?"estimate_deadline":"planner";
+  let timezone="Asia/Kolkata";
+  if(typeof context.timezone==="string"){
+    try{new Intl.DateTimeFormat("en",{timeZone:context.timezone});timezone=context.timezone;}catch(_){}
   }
-  // Use a known-compatible model for OpenAI. Do not let a stale dashboard AI_MODEL override it.
-  let model=provider==="openai"?"gpt-4.1-mini":(process.env.AI_MODEL||process.env.STUDYOS_AI_MODEL||"openai/gpt-oss-20b");
-  if(provider==="groq"&&(!model||model==="llama-3.3-70b-versatile"))model="openai/gpt-oss-20b";
-  if(provider==="groq"&&model==="llama-3.3-70b-versatile")model="openai/gpt-oss-20b";
+  const today=new Intl.DateTimeFormat("en-CA",{timeZone:timezone,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+
+  const baseURL="https://api.groq.com/openai/v1";
+  const model=process.env.GROQ_MODEL||"openai/gpt-oss-20b";
 
   const system=`You are StudyOS, an action-taking student scheduling assistant. You are not a generic chatbot. Your job is to change the user's planner state when they ask.
 
@@ -58,11 +62,11 @@ Rules:
 - For deadline workload estimates, consider subject, task type, priority, and any context in the message. Return an approximate estimate in minutes when mode=estimate_deadline.
 - If a schedule image is attached, extract classes, tuition, activities, and explicit free/study windows. Treat fixed commitments as unavailable and only create study availability when the image or user's text clearly indicates free/study time.
 - If the user mentions a fixed appointment, class, tuition session, meeting, family commitment, trip event, or other one-off commitment, use add_activity. Use scope=school, tuition, class, personal, or other. with {title,date,start,end,location}. These are protected from study scheduling.
-- If the user mentions a recurring club, sport, robotics session, music class, competition practice, or other weekly commitment, use add_extra. Use scope=club, sport, robotics, competition, or other. with {title,day,start,end,note}. day uses 0=Sunday through 6=Saturday. These are protected from study scheduling.
+- If the user mentions a recurring club, sport, robotics session, music class, competition practice, or other weekly commitment, use add_extra. Use scope=club, sport, robotics, competition, or other. with {title,day,start,end,note,from,to}. day uses 0=Sunday through 6=Saturday. If the user gives no date range, omit from and to; the client will start the recurring commitment today and keep it active indefinitely. These are protected from study scheduling.
 - If the user asks to remove or cancel an activity or recurring commitment, use remove_activity or remove_extra with a distinctive match.
 - If the user asks to "plan", "replan", "move", "change", "remove", or "cancel", make the state-changing actions needed. The client will regenerate the plan after applying them.
 - For a vacation, do not add individual fake study blocks. Use a protected date range.
-- Use ISO dates YYYY-MM-DD. Today is ${new Date().toISOString().slice(0,10)}.
+- Use ISO dates YYYY-MM-DD. Today is ${today} in ${timezone}.
 - Actions allowed: add_deadline {subject,title,due,minutes,priority}, update_deadline {match,subject,title,due,minutes,priority}, remove_deadline {match}, set_availability {day,start,end}, remove_availability {day}, add_activity {title,scope,date,start,end,location}, remove_activity {match}, add_extra {title,scope,day,start,end,note}, remove_extra {match}, set_vacation {start,end,scope}, remove_vacation {match}, clear_vacations {}, clear_plan {}, set_calendar_rule {sundayBlocked}, add_exam {subject,date,syllabusHours,pyqCount,pyqMinutes,sampleCount,sampleMinutes,errorMinutes,finalDays,finalMinutes}, update_exam {match,subject,date,pyqCount,sampleCount,finalDays}, remove_exam {match}.
 - For an exam, understand the user's requested PYQ count, sample-paper count, and final-revision time. Do not invent those quantities when the user has explicitly specified them.
 JSON shape:
@@ -108,11 +112,11 @@ When mode=estimate_deadline, return estimateMinutes as a positive approximate nu
       return res.status(502).json({error:"Planner AI returned invalid data"});
     }
 
-    if(!Array.isArray(parsed.actions))parsed.actions=[];
-    return res.status(200).json({
-      reply:String(parsed.reply||"I updated the planner.").slice(0,1000),
-      actions:parsed.actions.slice(0,20)
-    });
+    const validated=validateAIResult(parsed);
+    if(!validated)return res.status(502).json({error:"Planner AI returned data that did not match the required response format"});
+    if(mode==="estimate_deadline"&&(validated.actions.length!==0||!Number.isFinite(validated.estimateMinutes)||validated.estimateMinutes<15))
+      return res.status(502).json({error:"Planner AI did not return a valid estimate-only response"});
+    return res.status(200).json(validated);
   }catch(e){
     return res.status(500).json({error:"Planner AI request failed"});
   }
