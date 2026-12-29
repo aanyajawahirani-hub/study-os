@@ -94,7 +94,9 @@
     const user=window.studyOSAuthUser,key=window.studyOSAccountCacheKey;
     if(!user?.id||!key||key!=="studyos-account:"+user.id)return Promise.resolve(false);
     const snapshot={userId:user.id,state:clone(state),settings:clone(settings||{})};
-    const snapshotUpdatedAt=new Date().toISOString();
+    let previousCacheTime=0;
+    try{previousCacheTime=Date.parse(localStorage.getItem(key+":updated_at")||"")||0;}catch(_){}
+    const snapshotUpdatedAt=new Date(Math.max(Date.now(),previousCacheTime+1)).toISOString();
     cacheFor(key,snapshot.state,snapshot.settings,snapshotUpdatedAt);
     if(window.studyOSAccountSyncBlocked){
       window.studyOSPersistenceOffline=true;
