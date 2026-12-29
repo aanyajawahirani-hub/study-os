@@ -15,12 +15,17 @@ function bindHoliday(modeId,startId,endId,scopeSource){
   const mode=$(modeId),start=$(startId),end=$(endId);if(!mode||!start||!end)return ()=>{};
   function sync(){const single=mode.value==="single";end.hidden=single;end.classList.toggle("is-single",single);end.required=!single}
   mode.addEventListener("change",sync);sync();
-  return function(){
+  return async function(){
     const first=start.value,last=mode.value==="single"?first:end.value;
     if(!first||!last||last<first){alert(mode.value==="single"?"Choose the day off.":"Choose a valid FROM and TO date.");return}
     const scope=typeof scopeSource==="function"?scopeSource():scopeSource;
     state.vacations.push({start:first,end:last,scope});
-    saveState();generatePlan();renderPlanner();renderHolidayLists();
+    generatePlan();renderPlanner();renderHolidayLists();
+    const saved=await saveState();
+    if(!saved){
+      alert("This day off is currently saved on this device, but cloud sync has not been confirmed. Keep this page open and use RETRY SYNC before relying on it on another device.");
+      return;
+    }
     start.value="";if(mode.value==="range")end.value="";
   };
 }
