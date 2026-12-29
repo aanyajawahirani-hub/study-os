@@ -24,6 +24,20 @@ window.studyOSAuthReady=(async()=>{
       subjects:user.user_metadata?.subjects||"",
       provider:user.app_metadata?.provider||user.app_metadata?.providers?.[0]||"account"
     };
+    // If another tab signs out or switches accounts, immediately hide this
+    // workspace. Never leave the previous account's data on a shared screen.
+    client.auth.onAuthStateChange((event,session)=>{
+      const nextUserId=session?.user?.id||null;
+      if(event==="SIGNED_OUT"||!nextUserId||nextUserId!==user.id){
+        document.documentElement.classList.add("auth-pending");
+        window.studyOSAuthUser=null;
+        window.studyOSProfile=null;
+        window.studyOSInitialState=null;
+        window.studyOSInitialSettings=null;
+        if(document.body)document.body.replaceChildren();
+        location.replace("/auth/");
+      }
+    });
     const remaining=Math.max(0,3000-(Date.now()-transitionStarted));
     if(remaining)await new Promise(resolve=>setTimeout(resolve,remaining));
     document.documentElement.classList.remove("auth-pending");
