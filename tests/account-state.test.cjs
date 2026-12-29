@@ -156,3 +156,22 @@ test("a failed initial account read blocks writes until a fresh account check",a
   assert.equal(remote.has("user-read-failed"),false);
   assert.equal(JSON.parse(storage.get("studyos-account:user-read-failed:state")).deadlines[0].title,"Keep locally");
 });
+
+test("a newer UUID-scoped device snapshot is recovered instead of overwritten by stale cloud data",async()=>{
+  const remote=new Map([["user-recover",{
+    user_id:"user-recover",
+    state:{vacations:[{start:"2026-12-20",end:"2026-12-20",scope:"school"}]},
+    settings:{timezone:"Asia/Kolkata"},
+    updated_at:"2026-12-28T10:00:00.000Z"
+  }]]);
+  const storage=new Map([
+    ["studyos-account:user-recover:state",JSON.stringify({vacations:[{start:"2026-12-24",end:"2026-12-24",scope:"school"}]})],
+    ["studyos-account:user-recover:settings",JSON.stringify({timezone:"Asia/Kolkata"})],
+    ["studyos-account:user-recover:updated_at","2026-12-28T10:05:00.000Z"]
+  ]);
+  const app=harness("user-recover",{remote,storage});
+  const result=await app.window.studyOSAccountDataReady;
+  assert.equal(result.source,"newer-account-cache");
+  assert.equal(app.window.studyOSInitialState.vacations[0].start,"2026-12-24");
+  assert.equal(app.window.studyOSAccountSyncBlocked,false);
+});
