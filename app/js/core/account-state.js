@@ -10,7 +10,7 @@
     }catch(error){setStatus("Local save unavailable. Check this browser's storage settings.","error");}
   };
   function ensureStatus(){
-    if(syncNode||!document?.body)return;
+    if(syncNode||typeof document==="undefined"||!document.body)return;
     syncNode=document.createElement("div");
     syncNode.className="studyos-sync-status";
     syncNode.setAttribute("role","status");
@@ -154,7 +154,7 @@
     clearTimeout(writeTimer);writeTimer=null;
     return flushPending();
   };
-  window.addEventListener("online",()=>{
+  window.addEventListener?.("online",()=>{
     if(window.studyOSPersistenceOffline&&!window.studyOSAccountSyncBlocked)window.studyOSRetryAccountSync?.();
   });
   window.studyOSSaveAccountSettings=settings=>{
